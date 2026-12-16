@@ -294,3 +294,24 @@ Outputs are saved under `evaluation/noise_robustness/`:
 - `noise_robustness_summary.txt` — evaluation settings and scope.
 
 Customize the sweep with `--noise-levels 0.1 0.25 0.5 0.75`, `--noise-seed`, and `--batch-size`. This is an inference-only evaluation; it requires an existing trained checkpoint. It does not create evidence of model robustness until the script is run and its measured outputs are reviewed.
+
+
+## Image quality and generative diagnostics
+
+After training a unified VAE checkpoint, run the inference-only image quality evaluation:
+
+```bash
+python image_quality_evaluation.py --checkpoint outputs/variational_denoising_autoencoder.pth
+```
+
+The evaluator reports local-window SSIM for denoised test images, broken down by dataset class. It also samples from the learned prior, calculates descriptive sample-diversity statistics, and decodes linear interpolation paths between class-mean posterior embeddings.
+
+Outputs are saved under `evaluation/image_quality/`:
+
+- `ssim_by_class.csv` and `ssim_by_class.png` — class-level SSIM averages and standard deviations.
+- `prior_generated_samples.png` — samples decoded from the standard-normal prior.
+- `class_centroid_interpolations.png` — latent paths between class posterior centroids.
+- `clean_reconstruction_ssim_preview.png` — clean and reconstructed examples.
+- `image_quality_summary.txt` — evaluation settings, SSIM, and sample-diversity statistics.
+
+SSIM is a structural reconstruction metric, not a measure of generative distribution fidelity. Pixel-space diversity is descriptive and cannot establish perceptual quality, novelty, or absence of mode collapse. Class-centroid paths are diagnostic visualizations, not class-conditional generation because the model is not conditioned on labels. This script requires a trained checkpoint and has not been executed; no scores or quality claims are available yet.
