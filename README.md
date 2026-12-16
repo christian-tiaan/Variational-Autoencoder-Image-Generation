@@ -334,3 +334,16 @@ Generated files:
 Use `--root-dir` to select a repository checkout and `--output-dir` to change the output folder. The dashboard uses only Python's standard library; it does not train models or recompute metrics. Missing, empty, or malformed result files are marked unavailable rather than replaced with fabricated values. CSV previews are bounded to 200 rows, and CSV-derived HTML text is escaped.
 
 This dashboard is a reporting layer, not evidence that any experiment has been executed. Run the corresponding experiment scripts with a trained checkpoint to populate its sections. Existing caveats about differing training objectives and interpretation of SSIM, latent projections, and sample diversity continue to apply.
+
+
+## Experiment configuration and provenance tracking
+
+Every completed run of `compare_autoencoders.py` now writes `experiment_metadata.json` beside its metrics, history, preview, and checkpoints. The record includes:
+
+- Dataset name, image dimensions, and train/validation/test split sizes.
+- All command-line settings, including epochs, batch size, learning rate, latent dimensions, noise level, beta, and early-stopping controls.
+- Model initialization, split, validation-noise, and test-noise seeds.
+- Runtime device, parameter counts, and best validation epochs.
+- The measured test metric rows from that run.
+
+The multi-seed and ablation runners invoke the same comparison script for each run, so each seed/configuration folder receives its own metadata file. The research dashboard discovers these records under `comparison/` and displays a compact configuration summary. Metadata is provenance, not a substitute for the original CSV metrics or a claim that an experiment ran successfully.
