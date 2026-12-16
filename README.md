@@ -165,3 +165,28 @@ The report generator reads `comparison/model_comparison_metrics.csv` and the opt
 - `comparison/report/training_history.png` — deterministic-model training curve, when history data is available.
 
 The generator refuses to invent results or proceed without the required metrics CSV. Run the comparison first. It uses the CSV values as supplied and notes that the models optimize different training objectives; repeat experiments with multiple random seeds before making strong claims.
+
+
+## Multi-seed reproducibility experiment
+
+For a more robust comparison, run both architectures across multiple random seeds:
+
+```bash
+python multi_seed_comparison.py --seeds 11 22 33 --epochs 10
+```
+
+The runner executes the controlled comparison once per seed and aggregates measured test metrics. By default:
+
+- The train/validation split is held constant with `--split-seed 42`.
+- Model initialization and training data order vary with each experiment seed.
+- The test corruption is held constant by the comparison script's fixed test-noise seed.
+- Each run writes its own CSV, preview, and checkpoints under `comparison/multi_seed/seed_<seed>/`.
+
+The aggregate outputs are:
+
+- `comparison/multi_seed/multi_seed_summary.csv` — mean and sample standard deviation for MSE, MAE, and PSNR for each model.
+- `comparison/multi_seed/multi_seed_summary.md` — readable summary and mean differences between the unified and deterministic models.
+
+At least two unique seeds are required. You can pass `--cpu` to force CPU execution, or adjust `--batch-size`, `--noise-sigma`, `--beta`, `--data-dir`, and `--output-dir`.
+
+The summary reports descriptive variation across runs, not a formal statistical significance test. Both models share the same data split and test corruption within each run, but their training objectives remain different. This experiment runner and its aggregation tests are committed source code; the runs have not been executed and no multi-seed results are available yet.
