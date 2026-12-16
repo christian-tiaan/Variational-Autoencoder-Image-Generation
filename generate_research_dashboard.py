@@ -77,10 +77,27 @@ def render_table(headers, rows):
     body = "".join("<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in row) + "</tr>" for row in rows)
     return f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
+def collect_metadata(root: Path, limit: int = 100):
+    """Find per-run provenance JSON; skip malformed records."""
+    import json
+    folder = safe_repo_file(root, "comparison")
+    records = []
+    if not folder.is_dir():
+        return records
+    for path in sorted(folder.rglob("experiment_metadata.json"))[:limit]:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            records.append((path.relative_to(root).as_posix(), data))
+        except (OSError, UnicodeError, ValueError):
+            continue
+    return records
+
+
 def build_dashboard(root: Path, output: Path):
     root, output = root.resolve(), output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     sections, images = collect_sections(root), collect_images(root)
+    metadata_records = collect_metadata(root)
     available = sum(item["available"] for item in sections)
     html_parts, md = [], [
         "# Unified Autoencoder Research Dashboard", "",
@@ -100,8 +117,26 @@ def build_dashboard(root: Path, output: Path):
                "| " + " | ".join("---" for _ in item["headers"]) + " |"]
         md += ["| " + " | ".join(str(v).replace("|", "\\|") for v in row) + " |" for row in item["rows"]]
         md.append("")
+    metadata_html = []
+    md += ["## Experiment provenance", ""]
+    if not metadata_records:
+        metadata_html.append("<p class='muted'>No experiment metadata found yet. Run a comparison to create provenance records.</p>")
+        md.append("No experiment metadata found yet.")
+    for relative, record in metadata_records:
+        parameters = record.get("parameters", {})
+        seed = parameters.get("seed", "unknown")
+        noise = parameters.get("noise_sigma", "unknown")
+        latent = parameters.get("vae_latent_dim", "unknown")
+        beta = parameters.get("beta", "unknown")
+        metadata_html.append(
+            "<article><h3>" + html.escape(relative) + "</h3><p>Seed: " +
+            html.escape(str(seed)) + " · Noise σ: " + html.escape(str(noise)) +
+            " · VAE latent dim: " + html.escape(str(latent)) + " · β: " +
+            html.escape(str(beta)) + "</p></article>"
+        )
+        md.append(f"- `{relative}` — seed={seed}, noise_sigma={noise}, vae_latent_dim={latent}, beta={beta}")
+    md += ["", "## Available image artifacts", ""]
     gallery = []
-    md += ["## Available image artifacts", ""]
     for label, relative in images:
         target = Path(os.path.relpath(root / relative, output)).as_posix()
         safe_target = html.escape(target, quote=True)
@@ -128,6 +163,7 @@ figcaption{{font-size:.82rem;color:#475467;margin-top:8px;overflow-wrap:anywhere
 <header><h1>Unified Autoencoder Research Dashboard</h1><p>{available} of {len(sections)} result tables currently available.</p>
 <p class="muted">Only existing CSV outputs are displayed. Missing files are not replaced with fabricated values. Run the corresponding experiment after training to populate the dashboard.</p></header>
 {''.join(html_parts)}
+<section><h2>Experiment provenance</h2>{''.join(metadata_html)}</section>
 <section><h2>Available image artifacts</h2><div class="gallery">{''.join(gallery)}</div></section>
 </body></html>"""
     html_path, md_path = output / "index.html", output / "research_dashboard.md"
