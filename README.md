@@ -413,3 +413,24 @@ The analyzer reads individual `latent_<dim>_noise_<sigma>_beta_<beta>_seed_<seed
 Outputs are written to `comparison/ablation/statistical_analysis/`: JSON and Markdown reports, a per-configuration CSV, and a factor-contrast CSV. Configurations with fewer than two seed pairs and factor contrasts with fewer than two matched seeds are omitted. Use `--resamples`, `--confidence`, and `--bootstrap-seed` to control the reproducible percentile bootstrap.
 
 Intervals resample seed-level paired differences, not individual test images. With small seed counts they are coarse and exploratory. Factor contrasts describe the measured configurations and do not establish causality, statistical certainty, or a universally optimal hyperparameter. A CI including zero is not proof of equivalence; a CI excluding zero is not proof of practical importance.
+
+## Validation-only hyperparameter search
+
+The controlled comparison now writes `validation_metrics.csv` after restoring each model's best validation checkpoint. This file contains deterministic and VAE image metrics on the validation split, using the same seeded corruption protocol. The held-out test metrics remain in the separate `model_comparison_metrics.csv`.
+
+Run a reproducible random search over a finite candidate grid:
+
+```bash
+python hyperparameter_search.py --trials 6 --seeds 11 22 --epochs 5
+```
+
+By default, the search samples six unique configurations from latent dimensions 8/16/32, noise levels 0.2/0.4, and beta values 0.1/0.5/1.0. It evaluates each candidate across two seeds and ranks configurations by mean VAE validation MSE, using validation MAE and PSNR as tie-breakers. Configure the candidate lists, trial count, seeds, epochs, batch size, CPU mode, and output directory through command-line arguments.
+
+Outputs are written to `comparison/hyperparameter_search/`:
+
+- `validation_search_runs.csv` — individual candidate/seed validation metrics.
+- `validation_search_summary.csv` — ranked candidate means and sample standard deviations.
+- `validation_search_report.json` and `validation_search_report.md` — selected validation configuration, ranking, settings, and limitations.
+- Each candidate/seed subfolder contains its own comparison artifacts and provenance metadata.
+
+The search reads only `validation_metrics.csv` for ranking; it never reads test metrics. It is a deterministic random search without replacement, not Bayesian optimization, and it cannot guarantee a global optimum. Validation performance is used for selection, so the winning validation score is not an unbiased final estimate. Rerun leading candidates with more seeds, then evaluate the selected configuration on the held-out test set once for final reporting. Small search budgets and seed counts make the ranking exploratory.
