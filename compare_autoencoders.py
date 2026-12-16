@@ -147,6 +147,27 @@ def update_early_stopping(state, metric, min_delta):
     return False
 
 
+
+@torch.inference_mode()
+def evaluate_validation_checkpoint(model, loader, device, sigma, seed, variational, batch_size):
+    """Evaluate restored weights on the validation split only."""
+    model.eval()
+    generator = torch.Generator(device=device).manual_seed(seed)
+    predictions, targets = [], []
+    for clean, _ in loader:
+        clean = clean.to(device)
+        noisy = corrupt(clean, sigma, generator=generator)
+        if variational:
+            prediction = model(noisy, sample=False)[0]
+        else:
+            prediction = model(noisy)
+        predictions.append(prediction)
+        targets.append(clean)
+    prediction = torch.cat(predictions)
+    target = torch.cat(targets)
+    metrics, _ = evaluate_predictions(prediction, target)
+    return metrics
+
 @torch.inference_mode()
 def predict_deterministic(model, noisy, batch_size):
     model.eval()
@@ -308,6 +329,16 @@ def main(args):
     baseline.load_state_dict(baseline_checkpoint["model_state_dict"])
     variational.load_state_dict(vae_checkpoint["model_state_dict"])
 
+    # Validation metrics are the only scores used for hyperparameter selection.
+    baseline_validation_metrics = evaluate_validation_checkpoint(
+        baseline, val_loader, device, args.noise_sigma,
+        args.validation_noise_seed, variational=False, batch_size=args.batch_size,
+    )
+    vae_validation_metrics = evaluate_validation_checkpoint(
+        variational, val_loader, device, args.noise_sigma,
+        args.validation_noise_seed, variational=True, batch_size=args.batch_size,
+    )
+
     baseline_prediction = predict_deterministic(
         baseline, noisy_test, args.batch_size
     )
@@ -334,6 +365,17 @@ def main(args):
         writer = csv.DictWriter(handle, fieldnames=["model", "mse", "mae", "psnr_db"])
         writer.writeheader()
         writer.writerows(rows)
+
+    validation_rows = [
+        {"model": "deterministic_denoising_ae", **baseline_validation_metrics},
+        {"model": "unified_variational_denoising_ae", **vae_validation_metrics},
+    ]
+    with (output / "validation_metrics.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as handle:
+        writer = csv.DictWriter(handle, fieldnames=["model", "mse", "mae", "psnr_db"])
+        writer.writeheader()
+        writer.writerows(validation_rows)
 
     with (output / "training_history.csv").open(
         "w", newline="", encoding="utf-8"
