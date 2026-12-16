@@ -10,6 +10,7 @@ DATASETS = [
     ("Controlled model comparison", "comparison/model_comparison_metrics.csv", "Run compare_autoencoders.py"),
     ("Training history", "comparison/training_history.csv", "Run compare_autoencoders.py"),
     ("Multi-seed comparison", "comparison/multi_seed/multi_seed_summary.csv", "Run multi_seed_comparison.py"),
+    ("Paired statistical analysis", "comparison/statistical_analysis/paired_statistical_analysis.csv", "Run statistical_analysis.py after completing multi-seed runs"),
     ("Ablation study", "comparison/ablation/ablation_summary.csv", "Run ablation_study.py"),
     ("Denoising evaluation", "evaluation/denoising_metrics.csv", "Run evaluate_denoising.py with a trained checkpoint"),
     ("Noise robustness", "evaluation/noise_robustness/noise_robustness_metrics.csv", "Run noise_robustness.py with a trained checkpoint"),
@@ -118,6 +119,14 @@ def build_dashboard(root: Path, output: Path):
         md += ["| " + " | ".join(str(v).replace("|", "\\|") for v in row) + " |" for row in item["rows"]]
         md.append("")
     analysis_html = []
+    statistical_md = safe_repo_file(root, "comparison/statistical_analysis/paired_statistical_analysis.md")
+    statistical_json = safe_repo_file(root, "comparison/statistical_analysis/paired_statistical_analysis.json")
+    if statistical_md.is_file():
+        target = Path(os.path.relpath(statistical_md, output)).as_posix()
+        analysis_html.append("<p><a href='" + html.escape(target, quote=True) + "'>Open paired statistical analysis report</a></p>")
+    if statistical_json.is_file():
+        target = Path(os.path.relpath(statistical_json, output)).as_posix()
+        analysis_html.append("<p><a href='" + html.escape(target, quote=True) + "'>Open paired statistical analysis JSON</a></p>")
     analysis_md = safe_repo_file(root, "comparison/analysis/experiment_analysis.md")
     analysis_page = safe_repo_file(root, "comparison/analysis/experiment_analysis.html")
     if analysis_page.is_file():
