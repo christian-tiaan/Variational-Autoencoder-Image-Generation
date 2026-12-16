@@ -190,7 +190,13 @@ def main(args):
         full_train, [55000, 5000],
         generator=torch.Generator().manual_seed(args.split_seed),
     )
-    loader = DataLoader(
+    # Independent but identically seeded loaders give both models the same
+    # shuffled training-example order in every epoch.
+    baseline_loader = DataLoader(
+        train_set, batch_size=args.batch_size, shuffle=True,
+        generator=torch.Generator().manual_seed(args.seed),
+    )
+    vae_loader = DataLoader(
         train_set, batch_size=args.batch_size, shuffle=True,
         generator=torch.Generator().manual_seed(args.seed),
     )
@@ -231,10 +237,10 @@ def main(args):
     history = []
     for epoch in range(1, args.epochs + 1):
         baseline_loss = train_baseline(
-            baseline, loader, baseline_optimizer, device, args.noise_sigma
+            baseline, baseline_loader, baseline_optimizer, device, args.noise_sigma
         )
         vae_loss = train_variational(
-            variational, loader, variational_optimizer, device,
+            variational, vae_loader, variational_optimizer, device,
             args.noise_sigma, args.beta,
         )
         baseline_val = validate_baseline(
