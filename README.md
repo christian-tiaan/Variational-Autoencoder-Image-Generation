@@ -64,7 +64,9 @@ MNIST digits:
 python unified_autoencoder.py --dataset mnist --epochs 10 --noise-sigma 0.4
 ```
 
-The dataset is downloaded automatically by torchvision. The script selects CUDA when available and otherwise uses CPU. Model weights and preview images are written to `outputs/`.
+The dataset is downloaded automatically by torchvision. The script selects CUDA when available unless `--cpu` is supplied. Training uses the fixed train/validation split, validation-based best-checkpoint selection, ReduceLROnPlateau learning-rate scheduling, and early stopping. The best checkpoint is restored before held-out test evaluation. Model weights, training history, and preview images are written to `outputs/`.
+
+Useful training controls include `--patience`, `--min-delta`, `--scheduler-patience`, `--lr-factor`, `--validation-noise-seed`, and `--test-noise-seed`.
 
 
 
@@ -81,7 +83,7 @@ The script trains two models from scratch:
 1. **Deterministic baseline:** mirrors the original denoising notebook's convolutional architecture, 64-dimensional bottleneck, and MSE objective.
 2. **Unified variational model:** uses the shared encoder/decoder with a 16-dimensional probabilistic latent space and BCE + KL objective.
 
-Both models use the same 55,000-image MNIST training split and the exact same fixed, seeded corrupted test images. The script reports held-out MSE, MAE, and PSNR, parameter counts, and saves model checkpoints and comparison previews.
+Both models use the same 55,000-image MNIST training split and the same fixed validation/test corruption protocols. Each model has its own validation objective, learning-rate scheduler, early-stopping state, and best-validation checkpoint. The best checkpoint for each model is restored before the held-out test metrics are calculated. The script reports held-out MSE, MAE, and PSNR, best epochs, parameter counts, and saves model checkpoints and comparison previews.
 
 Outputs are written to `comparison/`:
 
@@ -223,3 +225,27 @@ python ablation_study.py --latent-dims 8 16 32 --noise-levels 0.2 0.4 0.6 --beta
 ```
 
 The expanded example runs 27 configurations across three seeds (81 paired comparisons), so it can require substantial compute time. Use `--cpu` to force CPU execution; CUDA is selected automatically when available otherwise. The ablation runner and tests are source code only and have not been executed. No best configuration or performance claim is made until the experiment produces measured results.
+
+
+## Validation-driven training controls
+
+Both the standalone unified-model trainer and the controlled comparison now use validation-based model selection:
+
+- A fixed 5,000-image validation subset is kept separate from the 55,000-image training subset.
+- Validation corruption is reproducible through a dedicated noise seed.
+- The best model state is saved whenever its validation objective improves by at least `--min-delta`.
+- `ReduceLROnPlateau` lowers the learning rate when validation stops improving.
+- Early stopping ends training after the configured number of consecutive non-improving epochs.
+- The best validation checkpoint is restored before held-out test evaluation.
+- Training history records train/validation objectives and learning rates.
+
+For the controlled comparison, the deterministic model is selected using validation MSE and the VAE using its validation BCE-plus-KL objective. These different objectives are not directly comparable; final model comparison uses the same held-out image metrics.
+
+Example:
+
+```bash
+python compare_autoencoders.py --epochs 20 --patience 4 --scheduler-patience 2 --lr-factor 0.5
+python unified_autoencoder.py --dataset fashion --epochs 30 --patience 5 --scheduler-patience 2
+```
+
+Validation and test noise use separate fixed seeds by default. The test set is not used for checkpoint selection. The updated training scripts are committed but have not been executed in this repository, so no training or performance result is claimed.
