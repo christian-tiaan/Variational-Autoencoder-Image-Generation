@@ -381,3 +381,21 @@ Every controlled comparison now records a reproducibility manifest in `experimen
 Dataset hashes are marked unavailable if the MNIST raw files are not present when metadata is created. A missing source revision is recorded as unavailable rather than guessed. The configuration fingerprint identifies settings, not the complete software environment; use the recorded package versions and source revision alongside it when comparing runs. Checkpoint and dataset hashes identify exact files, but do not by themselves guarantee bitwise reproducibility across different hardware or nondeterministic kernels.
 
 The research dashboard displays a shortened configuration fingerprint, source revision, and count of hashed dataset files for each recorded run.
+
+## Paired statistical uncertainty analysis
+
+After a multi-seed experiment has completed, calculate paired bootstrap confidence intervals:
+
+```bash
+python statistical_analysis.py --root-dir comparison/multi_seed
+```
+
+The analyzer reads each seed's original `seed_<id>/model_comparison_metrics.csv`, preserving the deterministic/VAE pairing within each seed. It bootstraps the seed-level VAE-minus-baseline differences for MSE, MAE, and PSNR; reports the mean and median paired difference, sample standard deviation, percentile confidence interval, and paired Cohen's dz; and writes:
+
+- `comparison/statistical_analysis/paired_statistical_analysis.csv`
+- `comparison/statistical_analysis/paired_statistical_analysis.json`
+- `comparison/statistical_analysis/paired_statistical_analysis.md`
+
+Use `--seeds 11 22 33` to select explicit completed seed folders, `--resamples` to change the bootstrap resample count (default 10,000), `--confidence` to change the interval level (default 0.95), and `--bootstrap-seed` to make the resampling reproducible. At least two complete paired seeds are required. Missing per-seed CSVs or invalid metrics cause a clear error rather than being inferred from summary means.
+
+The bootstrap resampling unit is the independent seed-level paired difference, not each test image. With only two or three seeds, confidence intervals are necessarily coarse and should be treated as exploratory; collect more independent seeds for more stable uncertainty estimates. A confidence interval containing zero does not prove equivalence, and one excluding zero does not establish practical importance. Cohen's dz is descriptive and is unavailable when the paired differences have zero sample standard deviation. These analyses do not claim a universal winner, and the two models still use different training objectives.
