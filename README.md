@@ -500,7 +500,15 @@ After completing the validation-only hyperparameter search, final multi-seed hel
 python prepare_release.py --version 0.1.0
 ```
 
-The release utility checks for the reviewed model card, final evaluation report, final test summary, paired statistical report, per-seed VAE checkpoint, and per-seed experiment metadata. If any required evidence is missing, it writes a checklist and stops without creating a ZIP.
+The release utility checks for the model card, final evaluation report, per-seed held-out metrics, final test summary, and paired statistical report. It then performs a deeper audit before creating a ZIP:
+
+- Recomputes each final VAE checkpoint's SHA-256 and byte size and compares them with that seed's experiment metadata.
+- Loads each checkpoint with PyTorch's restricted `weights_only=True` mode.
+- Checks checkpoint parameter names and tensor shapes against the current `VariationalDenoisingAutoencoder` architecture.
+- Checks the checkpoint header, latent dimension, beta, noise level, dataset, selected validation configuration, split seed, test-noise seed, and final seed list against the final report and provenance metadata.
+- Checks that per-seed test metric rows cover the reported final seeds and contain finite metric values.
+
+Any missing file or failed audit prevents ZIP creation and is recorded in `RELEASE_READINESS.json` and `RELEASE_CHECKLIST.md`. The audit requires the repository's PyTorch dependencies and does not retrain or evaluate the model.
 
 For a checklist-only preflight while experiments are incomplete:
 
