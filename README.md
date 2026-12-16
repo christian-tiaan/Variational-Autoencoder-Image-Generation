@@ -67,6 +67,32 @@ python unified_autoencoder.py --dataset mnist --epochs 10 --noise-sigma 0.4
 The dataset is downloaded automatically by torchvision. The script selects CUDA when available and otherwise uses CPU. Model weights and preview images are written to `outputs/`.
 
 
+
+## Compare the original denoising approach with the unified model
+
+Run a controlled MNIST comparison:
+
+```bash
+python compare_autoencoders.py --epochs 10 --noise-sigma 0.4
+```
+
+The script trains two models from scratch:
+
+1. **Deterministic baseline:** mirrors the original denoising notebook's convolutional architecture, 64-dimensional bottleneck, and MSE objective.
+2. **Unified variational model:** uses the shared encoder/decoder with a 16-dimensional probabilistic latent space and BCE + KL objective.
+
+Both models use the same 55,000-image MNIST training split and the exact same fixed, seeded corrupted test images. The script reports held-out MSE, MAE, and PSNR, parameter counts, and saves model checkpoints and comparison previews.
+
+Outputs are written to `comparison/`:
+
+- `model_comparison_metrics.csv`
+- `training_history.csv`
+- `model_comparison_preview.png`
+- `deterministic_baseline.pth`
+- `variational_model.pth`
+
+The training objectives differ, so compare the held-out image metrics rather than the raw training objectives. This comparison script has been committed but not executed; there are no measured results yet. The original notebook's saved results are not reused as if they came from this controlled run.
+
 ## Quantitative denoising evaluation
 
 After training the unified model and saving a checkpoint, evaluate it against the held-out test set:
