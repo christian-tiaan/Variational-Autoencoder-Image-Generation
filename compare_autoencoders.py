@@ -221,6 +221,7 @@ def main(args):
         variational_optimizer, mode="min", factor=args.lr_factor,
         patience=args.scheduler_patience,
     )
+    Path(args.output_dir).mkdir(parents=True, exist_ok=True)
     baseline_stop = {"best_metric": float("inf"), "best_epoch": 0,
                      "bad_epochs": 0, "epoch": 0}
     vae_stop = {"best_metric": float("inf"), "best_epoch": 0,
