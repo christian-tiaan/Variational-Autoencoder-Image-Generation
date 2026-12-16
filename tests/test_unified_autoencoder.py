@@ -223,19 +223,19 @@ def test_comparison_early_stopping_tracks_best_epoch_and_patience():
         "bad_epochs": 0,
         "epoch": 1,
     }
-    assert update_early_stopping(state, 0.5, patience=2, min_delta=0.01)
+    assert update_early_stopping(state, 0.5, min_delta=0.01)
     assert state["best_epoch"] == 1
     assert state["bad_epochs"] == 0
 
     state["epoch"] = 2
-    assert not update_early_stopping(state, 0.495, patience=2, min_delta=0.01)
+    assert not update_early_stopping(state, 0.495, min_delta=0.01)
     assert state["bad_epochs"] == 1
 
     state["epoch"] = 3
-    assert update_early_stopping(state, 0.47, patience=2, min_delta=0.01)
+    assert update_early_stopping(state, 0.47, min_delta=0.01)
     assert state["best_epoch"] == 3
     assert state["bad_epochs"] == 0
 
     state["epoch"] = 4
-    assert not update_early_stopping(state, 0.48, patience=2, min_delta=0.01)
+    assert not update_early_stopping(state, 0.48, min_delta=0.01)
     assert state["bad_epochs"] == 1
