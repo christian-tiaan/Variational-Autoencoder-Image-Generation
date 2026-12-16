@@ -347,3 +347,23 @@ Every completed run of `compare_autoencoders.py` now writes `experiment_metadata
 - The measured test metric rows from that run.
 
 The multi-seed and ablation runners invoke the same comparison script for each run, so each seed/configuration folder receives its own metadata file. The research dashboard discovers these records under `comparison/` and displays a compact configuration summary. Metadata is provenance, not a substitute for the original CSV metrics or a claim that an experiment ran successfully.
+
+
+## Automated experiment result analysis
+
+After multi-seed and/or ablation result files have been generated, run:
+
+```bash
+python analyze_experiment_results.py
+```
+
+The standard-library analysis tool reads:
+
+- `comparison/multi_seed/multi_seed_summary.csv`
+- `comparison/ablation/ablation_summary.csv`
+
+It writes `comparison/analysis/experiment_analysis.json`, `experiment_analysis.md`, and `experiment_analysis.html`. The report compares held-out MSE, MAE, and PSNR means; retains sample standard deviations; pairs ablation configurations only when latent dimension, noise level, and beta match; and identifies the VAE Pareto front across those three metrics.
+
+A configuration is eligible for the Pareto-front summary only when its paired VAE and deterministic rows each represent at least two runs. Single-run or incomplete results may be shown as preliminary comparisons but are not treated as robust multi-seed evidence. The analysis does not run significance tests, infer missing results, or claim a universal winner. The dashboard links to the generated analysis reports when present.
+
+The deterministic model and VAE use different training objectives, so interpret the held-out metrics as image-quality comparisons under the documented evaluation protocol, not as a comparison of training-loss values.
