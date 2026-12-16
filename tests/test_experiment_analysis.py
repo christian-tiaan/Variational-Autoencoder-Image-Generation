@@ -71,3 +71,24 @@ def test_html_escapes_markdown_derived_text(tmp_path):
     content = html_path.read_text(encoding="utf-8")
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in content
     assert "<script>alert(1)</script>" not in content
+
+
+def test_incomplete_ablation_is_excluded_from_pareto_report(tmp_path):
+    from analyze_experiment_results import build_analysis
+    import csv
+    ablation = tmp_path / "comparison" / "ablation"
+    ablation.mkdir(parents=True)
+    fields = ["latent_dim","noise_sigma","beta","model","run_count",
+              "mse_mean","mse_std","mae_mean","mae_std","psnr_db_mean","psnr_db_std"]
+    with (ablation / "ablation_summary.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerow(dict(latent_dim=8, noise_sigma=.2, beta=.1,
+            model="unified_variational_denoising_ae", run_count=1,
+            mse_mean=.1, mse_std=0, mae_mean=.2, mae_std=0, psnr_db_mean=10, psnr_db_std=0))
+        writer.writerow(dict(latent_dim=8, noise_sigma=.2, beta=.1,
+            model="deterministic_denoising_ae", run_count=1,
+            mse_mean=.11, mse_std=0, mae_mean=.21, mae_std=0, psnr_db_mean=9, psnr_db_std=0))
+    report = build_analysis(tmp_path)
+    assert report["ablation_comparisons"][0]["complete_multi_seed"] is False
+    assert report["pareto_configurations"] == []
