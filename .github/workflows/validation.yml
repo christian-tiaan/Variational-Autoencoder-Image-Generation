@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   validate:
-    name: Validate model and notebooks
+    name: Validate Python, tests, and notebooks
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -25,24 +25,23 @@ jobs:
           cache: pip
 
       - name: Install CPU test dependencies
-        run: python -m pip install --upgrade pip pytest torch torchvision
+        run: python -m pip install --upgrade pip pytest torch torchvision numpy matplotlib
 
-      - name: Compile Python source
-        run: python -m compileall -q unified_autoencoder.py tests
+      - name: Compile all Python source
+        run: python -m compileall -q .
 
-      - name: Run model smoke tests
+      - name: Run model and experiment tests
         run: pytest -q
 
-      - name: Validate Jupyter notebook JSON
+      - name: Validate all Jupyter notebook JSON files
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
 
-          notebooks = [
-              Path("vae_fashion_mnist.ipynb"),
-              Path("reference_notebooks/denoising_autoencoder_mnist.ipynb"),
-          ]
+          notebooks = sorted(Path(".").rglob("*.ipynb"))
+          if not notebooks:
+              raise SystemExit("No Jupyter notebooks found")
 
           for notebook in notebooks:
               with notebook.open(encoding="utf-8") as file:
