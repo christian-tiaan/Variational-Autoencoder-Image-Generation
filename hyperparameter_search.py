@@ -99,7 +99,7 @@ def run_search(args):
                 "--vae-latent-dim",str(config["vae_latent_dim"]),
                 "--baseline-latent-dim",str(args.baseline_latent_dim),
                 "--data-dir",str(Path(args.data_dir).resolve()),
-                "--output-dir",str(run_dir),
+                "--output-dir",str(run_dir),"--skip-test-evaluation",
             ]
             if args.cpu: command.append("--cpu")
             print(f"[{completed}/{total}] trial={trial} seed={seed} config={config}")
@@ -125,9 +125,9 @@ def run_search(args):
         "best_validation_configuration":best,
         "ranked_trials":summary,
         "warnings":[
-            "Held-out test metrics are deliberately not read or used for trial ranking.",
+            "The held-out test split is not loaded or evaluated during tuning.",
             "Validation scores are selection estimates, not final unbiased performance estimates.",
-            "After selecting a configuration, run a fresh final evaluation and report the held-out test metrics once.",
+            "After selecting a configuration, run final_candidate_evaluation.py to evaluate the selected configuration on the held-out test split.",
             "Small seed counts make rankings uncertain; rerun leading candidates with more seeds.",
             "This random search is not Bayesian optimization and makes no global-optimum guarantee.",
         ],
