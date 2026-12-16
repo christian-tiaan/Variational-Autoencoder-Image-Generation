@@ -239,3 +239,59 @@ def test_comparison_early_stopping_tracks_best_epoch_and_patience():
     state["epoch"] = 4
     assert not update_early_stopping(state, 0.48, min_delta=0.01)
     assert state["bad_epochs"] == 1
+
+
+def test_latent_statistics_and_active_unit_detection():
+    import numpy as np
+    from latent_diagnostics import latent_statistics
+
+    mu = np.array([[0.0, 0.0], [1.0, 0.01], [2.0, -0.01]])
+    logvar = np.zeros_like(mu)
+    stats = latent_statistics(mu, logvar)
+
+    assert stats["mean"].shape == (2,)
+    assert stats["active_units"].tolist() == [True, False]
+    assert np.allclose(stats["mean_kl"], np.mean(mu ** 2, axis=0) / 2)
+
+
+def test_latent_statistics_reject_non_finite_values():
+    import numpy as np
+    import pytest
+    from latent_diagnostics import latent_statistics
+
+    with pytest.raises(ValueError):
+        latent_statistics(np.array([[0.0], [float("nan")]]),
+                          np.zeros((2, 1)))
+
+
+def test_latent_pca_returns_two_coordinates():
+    import numpy as np
+    from latent_diagnostics import pca_projection
+
+    values = np.array([
+        [0.0, 0.0, 1.0],
+        [1.0, 1.0, 0.0],
+        [2.0, 2.0, -1.0],
+        [3.0, 3.0, -2.0],
+    ])
+    coordinates, explained = pca_projection(values, components=2)
+
+    assert coordinates.shape == (4, 2)
+    assert explained.shape == (2,)
+    assert np.all(explained >= 0)
+    assert np.all(explained <= 1)
+
+
+def test_pixel_error_map_detects_known_error():
+    import numpy as np
+    from latent_diagnostics import pixel_error_map
+
+    target = np.zeros((2, 1, 2, 2), dtype=np.float32)
+    prediction = target.copy()
+    prediction[:, :, 0, 0] = 1.0
+    absolute, squared = pixel_error_map(prediction, target)
+
+    assert absolute[0, 0] == 1.0
+    assert squared[0, 0] == 1.0
+    assert absolute[1, 1] == 0.0
+    assert squared[1, 1] == 0.0
