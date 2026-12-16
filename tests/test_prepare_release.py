@@ -20,7 +20,7 @@ class ReleasePreparationTests(unittest.TestCase):
                 "comparison/final_candidate_evaluation/final_evaluation_report.json",
                 "comparison/final_candidate_evaluation/final_test_metrics_summary.csv",
                 "comparison/final_candidate_evaluation/statistical_analysis/paired_test_differences.json",
-                "comparison/final_candidate_evaluation/variational_model.pth",
+                "comparison/final_candidate_evaluation/seed_1/variational_model.pth",
                 "comparison/final_candidate_evaluation/seed_1/experiment_metadata.json"]:
                 p=root/rel; p.parent.mkdir(parents=True,exist_ok=True); p.write_text("fixture")
             out=root/"release"; result=prepare(root,"0.1.0",out)
