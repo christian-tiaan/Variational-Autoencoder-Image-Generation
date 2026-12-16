@@ -66,6 +66,23 @@ python unified_autoencoder.py --dataset mnist --epochs 10 --noise-sigma 0.4
 
 The dataset is downloaded automatically by torchvision. The script selects CUDA when available and otherwise uses CPU. Model weights and preview images are written to `outputs/`.
 
+
+## Quantitative denoising evaluation
+
+After training the unified model and saving a checkpoint, evaluate it against the held-out test set:
+
+```bash
+python evaluate_denoising.py --checkpoint outputs/variational_denoising_autoencoder.pth
+```
+
+The evaluator compares the noisy input and denoised prediction against the same clean target using per-image MSE, MAE, and PSNR. It writes:
+
+- `evaluation/denoising_metrics.csv` — one row per test image.
+- `evaluation/denoising_summary.txt` — dataset-level average metrics.
+- `evaluation/denoising_evaluation_preview.png` — clean, noisy, and denoised examples.
+
+Use `--noise-sigma` to match the corruption level used in training. The script defaults to the dataset recorded in the checkpoint; override it with `--dataset mnist` or `--dataset fashion`. Metrics are meaningful only when comparing models on the same test set, noise level, and preprocessing. This evaluator has been added as source code but has not yet been run; no performance result is claimed.
+
 ## Use the model
 
 ```python
