@@ -147,3 +147,21 @@ The source notebooks and figures are preserved as references. Check the upstream
 ## Technology
 
 PyTorch · torchvision · NumPy · Matplotlib · Jupyter
+
+
+## Generate a comparison report
+
+After the controlled experiment has completed, create a report from its measured CSV outputs:
+
+```bash
+python generate_comparison_report.py
+```
+
+The report generator reads `comparison/model_comparison_metrics.csv` and the optional `comparison/training_history.csv`. It creates:
+
+- `comparison/report/model_comparison_report.md` — metrics, percentage differences, interpretation, and limitations.
+- `comparison/report/model_comparison_report.html` — browser-friendly report.
+- `comparison/report/model_comparison_metrics.png` — MSE, MAE, and PSNR chart.
+- `comparison/report/training_history.png` — deterministic-model training curve, when history data is available.
+
+The generator refuses to invent results or proceed without the required metrics CSV. Run the comparison first. It uses the CSV values as supplied and notes that the models optimize different training objectives; repeat experiments with multiple random seeds before making strong claims.
