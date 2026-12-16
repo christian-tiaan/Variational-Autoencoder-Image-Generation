@@ -104,14 +104,30 @@ def build_datasets(dataset_name: str, data_dir: str, seed: int):
 
 def train(args):
     torch.manual_seed(args.seed)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
+    device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
     train_set, val_set, test_set = build_datasets(args.dataset, args.data_dir, args.seed)
-    train_loader = DataLoader(train_set, batch_size=args.batch_size, shuffle=True)
-    val_loader = DataLoader(val_set, batch_size=args.batch_size)
-    test_loader = DataLoader(test_set, batch_size=args.batch_size)
+    train_loader = DataLoader(
+        train_set, batch_size=args.batch_size, shuffle=True,
+        generator=torch.Generator().manual_seed(args.seed),
+    )
+    val_loader = DataLoader(val_set, batch_size=args.batch_size, shuffle=False)
+    test_loader = DataLoader(test_set, batch_size=args.batch_size, shuffle=False)
 
     model = VariationalDenoisingAutoencoder(args.latent_dim).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+        optimizer, mode="min", factor=args.lr_factor,
+        patience=args.scheduler_patience,
+    )
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    best_path = output_dir / "best_variational_denoising_autoencoder.pth"
+    best_val = float("inf")
+    best_epoch = 0
+    bad_epochs = 0
+    history = []
 
     for epoch in range(1, args.epochs + 1):
         model.train()
@@ -130,52 +146,115 @@ def train(args):
 
         model.eval()
         val_total = 0.0
-        with torch.no_grad():
+        validation_noise = torch.Generator(device=device).manual_seed(
+            args.validation_noise_seed
+        )
+        with torch.inference_mode():
             for clean, _ in val_loader:
                 clean = clean.to(device)
-                noisy = add_gaussian_noise(clean, args.noise_sigma)
+                noisy = clean + torch.randn(
+                    clean.shape, device=device, dtype=clean.dtype,
+                    generator=validation_noise,
+                ) * args.noise_sigma
+                noisy = noisy.clamp(0.0, 1.0)
                 reconstruction, mu, logvar = model(noisy, sample=False)
                 loss, _, _ = vae_denoising_loss(
                     reconstruction, clean, mu, logvar, args.beta
                 )
                 val_total += loss.item()
 
+        train_objective = train_total / len(train_set)
+        val_objective = val_total / len(val_set)
+        scheduler.step(val_objective)
+        improved = val_objective < best_val - args.min_delta
+        if improved:
+            best_val = val_objective
+            best_epoch = epoch
+            bad_epochs = 0
+            torch.save({
+                "model_state_dict": model.state_dict(),
+                "latent_dim": args.latent_dim,
+                "dataset": args.dataset,
+                "beta": args.beta,
+                "noise_sigma": args.noise_sigma,
+                "best_epoch": best_epoch,
+                "best_validation_objective": best_val,
+            }, best_path)
+        else:
+            bad_epochs += 1
+
+        history.append({
+            "epoch": epoch,
+            "train_objective": train_objective,
+            "validation_objective": val_objective,
+            "learning_rate": optimizer.param_groups[0]["lr"],
+        })
         print(
             f"Epoch {epoch:02d}/{args.epochs} | "
-            f"train {train_total / len(train_set):.4f} | "
-            f"validation {val_total / len(val_set):.4f}"
+            f"train {train_objective:.4f} | validation {val_objective:.4f} | "
+            f"lr {optimizer.param_groups[0]['lr']:.2e}"
         )
+        if bad_epochs >= args.patience:
+            print(f"Early stopping at epoch {epoch}; best epoch was {best_epoch}.")
+            break
 
+    checkpoint = torch.load(best_path, map_location=device, weights_only=True)
+    model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
+
     test_total = 0.0
-    with torch.no_grad():
+    test_noise = torch.Generator(device=device).manual_seed(args.test_noise_seed)
+    with torch.inference_mode():
         for clean, _ in test_loader:
             clean = clean.to(device)
-            noisy = add_gaussian_noise(clean, args.noise_sigma)
+            noisy = clean + torch.randn(
+                clean.shape, device=device, dtype=clean.dtype,
+                generator=test_noise,
+            ) * args.noise_sigma
+            noisy = noisy.clamp(0.0, 1.0)
             reconstruction, mu, logvar = model(noisy, sample=False)
             loss, _, _ = vae_denoising_loss(
                 reconstruction, clean, mu, logvar, args.beta
             )
             test_total += loss.item()
-    print(f"Test objective per image: {test_total / len(test_set):.4f}")
+    test_objective = test_total / len(test_set)
+    print(f"Best validation objective: {best_val:.4f} (epoch {best_epoch})")
+    print(f"Held-out test objective per image: {test_objective:.4f}")
 
-    output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
     torch.save(
-        {"model_state_dict": model.state_dict(),
-         "latent_dim": args.latent_dim, "dataset": args.dataset},
+        {
+            "model_state_dict": model.state_dict(),
+            "latent_dim": args.latent_dim,
+            "dataset": args.dataset,
+            "beta": args.beta,
+            "noise_sigma": args.noise_sigma,
+            "best_epoch": best_epoch,
+            "best_validation_objective": best_val,
+            "test_objective": test_objective,
+        },
         output_dir / "variational_denoising_autoencoder.pth",
     )
+    import csv
+    with (output_dir / "training_history.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(history[0]))
+        writer.writeheader()
+        writer.writerows(history)
 
     clean, _ = next(iter(test_loader))
     clean = clean[:16].to(device)
-    noisy = add_gaussian_noise(clean, args.noise_sigma)
+    preview_noise = torch.Generator(device=device).manual_seed(args.test_noise_seed)
+    noisy = clean + torch.randn(
+        clean.shape, device=device, dtype=clean.dtype, generator=preview_noise
+    ) * args.noise_sigma
+    noisy = noisy.clamp(0.0, 1.0)
     denoised = model.denoise(noisy)
     save_image(torch.cat([clean, noisy, denoised]), output_dir / "denoising_preview.png",
                nrow=16)
     generated = model.generate(64, device=device)
     save_image(generated, output_dir / "generated_samples.png", nrow=8)
-    print(f"Saved model and previews to {output_dir.resolve()}")
+    print(f"Saved best checkpoint and previews to {output_dir.resolve()}")
 
 
 def parse_args():
@@ -190,6 +269,13 @@ def parse_args():
     parser.add_argument("--noise-sigma", type=float, default=0.4)
     parser.add_argument("--beta", type=float, default=1.0)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--validation-noise-seed", type=int, default=321)
+    parser.add_argument("--test-noise-seed", type=int, default=123)
+    parser.add_argument("--patience", type=int, default=4)
+    parser.add_argument("--min-delta", type=float, default=1e-4)
+    parser.add_argument("--scheduler-patience", type=int, default=2)
+    parser.add_argument("--lr-factor", type=float, default=0.5)
+    parser.add_argument("--cpu", action="store_true")
     return parser.parse_args()
 
 
