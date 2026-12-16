@@ -454,3 +454,22 @@ This reads the best validation-ranked configuration, trains fresh final models w
 - A separate run folder per seed contains checkpoints, previews, metadata, and comparison metrics.
 
 The default final seeds (101, 202, 303) are distinct from the default tuning seeds (11, 22). Use at least three final seeds where compute permits. These results estimate performance for the selected configuration on this dataset and corruption protocol; they do not establish universal superiority or cover other datasets/noise distributions. Do not change hyperparameters after inspecting test results and continue to call the same test set a final holdout.
+
+
+## Paired uncertainty analysis for the final candidate
+
+After the final held-out evaluation has completed across at least two seeds, run:
+
+```bash
+python final_candidate_statistics.py
+```
+
+This compares the VAE and deterministic baseline on matching final training seeds. It calculates VAE-minus-baseline differences for MSE, MAE, and PSNR, sample standard deviations, percentile-bootstrap confidence intervals, and paired Cohen's dz where defined. Negative MSE/MAE differences and positive PSNR differences favour the VAE.
+
+Outputs are written to `comparison/final_candidate_evaluation/statistical_analysis/`:
+
+- `paired_test_differences.csv`
+- `paired_test_differences.json`
+- `paired_test_differences.md`
+
+The bootstrap resamples paired training seeds, not individual test images. Small seed counts produce unstable intervals. This is a post-selection analysis only; it does not alter hyperparameters or convert the test set into tuning data. It cannot establish universal superiority.
