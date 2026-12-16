@@ -142,3 +142,38 @@ def test_report_generator_rejects_incomplete_csv(tmp_path):
 
     with pytest.raises(ValueError):
         read_metrics(metrics_file)
+
+
+
+def test_multi_seed_aggregation_computes_mean_and_sample_std():
+    from multi_seed_comparison import aggregate_runs
+
+    run_a = {
+        "noisy_input": {"mse": 0.30, "mae": 0.20, "psnr_db": 5.0},
+        "deterministic_denoising_ae": {"mse": 0.10, "mae": 0.08, "psnr_db": 10.0},
+        "unified_variational_denoising_ae": {"mse": 0.12, "mae": 0.09, "psnr_db": 9.0},
+    }
+    run_b = {
+        "noisy_input": {"mse": 0.20, "mae": 0.16, "psnr_db": 7.0},
+        "deterministic_denoising_ae": {"mse": 0.08, "mae": 0.06, "psnr_db": 11.0},
+        "unified_variational_denoising_ae": {"mse": 0.10, "mae": 0.07, "psnr_db": 10.0},
+    }
+
+    summary = aggregate_runs([run_a, run_b])
+
+    assert abs(summary["noisy_input"]["mse"]["mean"] - 0.25) < 1e-9
+    assert abs(summary["deterministic_denoising_ae"]["mse"]["std"] - 0.0141421356) < 1e-8
+    assert summary["unified_variational_denoising_ae"]["psnr_db"]["mean"] == 9.5
+
+
+def test_multi_seed_aggregation_rejects_non_finite_values():
+    import pytest
+    from multi_seed_comparison import aggregate_runs
+
+    run = {
+        "noisy_input": {"mse": float("nan"), "mae": 0.2, "psnr_db": 5.0},
+        "deterministic_denoising_ae": {"mse": 0.1, "mae": 0.1, "psnr_db": 10.0},
+        "unified_variational_denoising_ae": {"mse": 0.1, "mae": 0.1, "psnr_db": 10.0},
+    }
+    with pytest.raises(ValueError):
+        aggregate_runs([run])
