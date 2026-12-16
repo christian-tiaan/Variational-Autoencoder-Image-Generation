@@ -342,3 +342,32 @@ def test_noise_robustness_rejects_invalid_counts_and_non_finite_values():
             "noise_sigma": 0.2, "class_label": "1", "count": 1,
             "mse": float("nan"), "mae": 0.1, "psnr_db": 10.0,
         }])
+
+
+def test_windowed_ssim_is_one_for_identical_images():
+    from image_quality_evaluation import windowed_ssim
+
+    images = torch.rand(3, 1, 28, 28)
+    scores = windowed_ssim(images, images)
+    assert torch.allclose(scores, torch.ones_like(scores), atol=1e-6)
+
+
+def test_windowed_ssim_decreases_for_distorted_images():
+    from image_quality_evaluation import windowed_ssim
+
+    target = torch.zeros(2, 1, 28, 28)
+    distorted = torch.ones_like(target) * 0.5
+    scores = windowed_ssim(distorted, target)
+    assert torch.all(scores < 1.0)
+
+
+def test_generation_statistics_and_interpolation_shapes():
+    from image_quality_evaluation import generation_statistics, interpolation_path
+    from unified_autoencoder import VariationalDenoisingAutoencoder
+
+    model = VariationalDenoisingAutoencoder(latent_dim=4)
+    samples = torch.rand(5, 1, 28, 28)
+    stats = generation_statistics(samples)
+    assert stats["mean_pairwise_l2"] >= 0
+    path = interpolation_path(model, torch.zeros(4), torch.ones(4), steps=5)
+    assert path.shape == (5, 1, 28, 28)
