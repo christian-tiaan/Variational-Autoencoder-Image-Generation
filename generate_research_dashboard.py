@@ -139,13 +139,20 @@ def build_dashboard(root: Path, output: Path):
         noise = parameters.get("noise_sigma", "unknown")
         latent = parameters.get("vae_latent_dim", "unknown")
         beta = parameters.get("beta", "unknown")
+        fingerprint = record.get("experiment_fingerprint", "unavailable")
+        runtime = record.get("runtime", {})
+        revision = runtime.get("source_revision") or "not recorded"
+        dataset_hashes = record.get("dataset", {}).get("raw_file_hashes", [])
         metadata_html.append(
             "<article><h3>" + html.escape(relative) + "</h3><p>Seed: " +
             html.escape(str(seed)) + " · Noise σ: " + html.escape(str(noise)) +
             " · VAE latent dim: " + html.escape(str(latent)) + " · β: " +
-            html.escape(str(beta)) + "</p></article>"
+            html.escape(str(beta)) + "</p><p>Fingerprint: <code>" +
+            html.escape(str(fingerprint)[:16]) + "</code> · Revision: " +
+            html.escape(str(revision)) + " · Dataset files hashed: " +
+            html.escape(str(len(dataset_hashes))) + "</p></article>"
         )
-        md.append(f"- `{relative}` — seed={seed}, noise_sigma={noise}, vae_latent_dim={latent}, beta={beta}")
+        md.append(f"- `{relative}` — seed={seed}, noise_sigma={noise}, vae_latent_dim={latent}, beta={beta}, fingerprint={fingerprint}, source_revision={revision}, hashed_dataset_files={len(dataset_hashes)}")
     md += ["", "## Available image artifacts", ""]
     gallery = []
     for label, relative in images:
