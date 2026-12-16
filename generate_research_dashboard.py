@@ -124,6 +124,15 @@ def build_dashboard(root: Path, output: Path):
                "| " + " | ".join("---" for _ in item["headers"]) + " |"]
         md += ["| " + " | ".join(str(v).replace("|", "\\|") for v in row) + " |" for row in item["rows"]]
         md.append("")
+    model_card_md = safe_repo_file(root, "model_card/MODEL_CARD.md")
+    model_card_html = safe_repo_file(root, "model_card/MODEL_CARD.html")
+    model_card_links = []
+    if model_card_md.is_file():
+        target = Path(os.path.relpath(model_card_md, output)).as_posix()
+        model_card_links.append("<p><a href='" + html.escape(target, quote=True) + "'>Open model card (Markdown)</a></p>")
+    if model_card_html.is_file():
+        target = Path(os.path.relpath(model_card_html, output)).as_posix()
+        model_card_links.append("<p><a href='" + html.escape(target, quote=True) + "'>Open model card (HTML)</a></p>")
     analysis_html = []
     statistical_md = safe_repo_file(root, "comparison/statistical_analysis/paired_statistical_analysis.md")
     final_stats_md = safe_repo_file(root, "comparison/final_candidate_evaluation/statistical_analysis/paired_test_differences.md")
@@ -204,7 +213,7 @@ figcaption{{font-size:.82rem;color:#475467;margin-top:8px;overflow-wrap:anywhere
 <header><h1>Unified Autoencoder Research Dashboard</h1><p>{available} of {len(sections)} result tables currently available.</p>
 <p class="muted">Only existing CSV outputs are displayed. Missing files are not replaced with fabricated values. Run the corresponding experiment after training to populate the dashboard.</p></header>
 {''.join(html_parts)}
-<section><h2>Automated experiment analysis</h2>{''.join(analysis_html)}</section>
+<section><h2>Automated experiment analysis</h2>{''.join(analysis_html)}{''.join(model_card_links)}</section>
 <section><h2>Experiment provenance</h2>{''.join(metadata_html)}</section>
 <section><h2>Available image artifacts</h2><div class="gallery">{''.join(gallery)}</div></section>
 </body></html>"""
