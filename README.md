@@ -149,10 +149,16 @@ Labels are **not** used for training. They are used only to colour the latent-sp
 ```
 .
 ├── vae_fashion_mnist.ipynb   # Main notebook (code + results)
-├── assets/                   # Result figures used in this README
+├── generated_images.png      # Generated Fashion-MNIST samples
+├── interpolation.png         # Latent-space interpolation
+├── latent_space_pca.png      # PCA latent-space visualization
+├── learning_curves.png       # Training and validation curves
+├── reconstructions.png       # Original and reconstructed images
+├── sample_images.png         # Dataset samples
 ├── requirements.txt          # Python dependencies
 ├── .gitignore
-└── README.md
+├── README.md
+└── vae_fashion_mnist.ipynb   # Main notebook (code + results)
 ```
 
 ---
@@ -162,8 +168,8 @@ Labels are **not** used for training. They are used only to colour the latent-sp
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/zakir-maswani/Variationa-Autoencoder-Image-Generation.git
-cd Variationa-Autoencoder-Image-Generation
+git clone https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation.git
+cd Variational-Autoencoder-Image-Generation
 ```
 
 ### 2. Create a virtual environment (recommended)
