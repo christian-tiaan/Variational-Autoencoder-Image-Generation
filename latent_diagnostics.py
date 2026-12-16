@@ -43,19 +43,26 @@ def pca_projection(values: np.ndarray, components: int = 2):
     """Project centered latent means using a small NumPy eigendecomposition."""
     if values.ndim != 2 or values.shape[0] < 2:
         raise ValueError("values must be a 2D array with at least two rows.")
-    if components < 1 or components > min(values.shape):
-        raise ValueError("components must be between 1 and min(samples, dimensions).")
+    if components < 1 or components > 2:
+        raise ValueError("components must be one or two.")
     if not np.isfinite(values).all():
         raise ValueError("values contain non-finite values.")
     centered = values - values.mean(axis=0, keepdims=True)
-    covariance = np.cov(centered, rowvar=False)
-    eigenvalues, eigenvectors = np.linalg.eigh(np.atleast_2d(covariance))
-    order = np.argsort(eigenvalues)[::-1][:components]
+    covariance = np.atleast_2d(np.cov(centered, rowvar=False))
+    eigenvalues, eigenvectors = np.linalg.eigh(covariance)
+    order = np.argsort(eigenvalues)[::-1][:min(components, values.shape[1])]
     selected_values = np.maximum(eigenvalues[order], 0.0)
     selected_vectors = eigenvectors[:, order]
-    coordinates = centered @ selected_vectors
+    projected = centered @ selected_vectors
     total = np.maximum(eigenvalues, 0.0).sum()
-    explained = selected_values / total if total > 0 else np.zeros_like(selected_values)
+    selected_explained = (
+        selected_values / total if total > 0 else np.zeros_like(selected_values)
+    )
+    # Pad a one-dimensional latent space to keep the exported PC1/PC2 schema stable.
+    coordinates = np.zeros((values.shape[0], 2), dtype=projected.dtype)
+    explained = np.zeros(2, dtype=selected_explained.dtype)
+    coordinates[:, :projected.shape[1]] = projected
+    explained[:len(selected_explained)] = selected_explained
     return coordinates, explained
 
 
