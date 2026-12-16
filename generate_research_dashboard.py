@@ -10,6 +10,7 @@ DATASETS = [
     ("Controlled model comparison", "comparison/model_comparison_metrics.csv", "Run compare_autoencoders.py"),
     ("Validation metrics", "comparison/validation_metrics.csv", "Run compare_autoencoders.py; validation-only scores"),
     ("Hyperparameter search summary", "comparison/hyperparameter_search/validation_search_summary.csv", "Run hyperparameter_search.py; ranking uses validation metrics only"),
+    ("Final candidate test metrics", "comparison/final_candidate_evaluation/final_test_metrics_summary.csv", "Run final_candidate_evaluation.py after validation-based selection"),
     ("Training history", "comparison/training_history.csv", "Run compare_autoencoders.py"),
     ("Multi-seed comparison", "comparison/multi_seed/multi_seed_summary.csv", "Run multi_seed_comparison.py"),
     ("Paired statistical analysis", "comparison/statistical_analysis/paired_statistical_analysis.csv", "Run statistical_analysis.py after completing multi-seed runs"),
