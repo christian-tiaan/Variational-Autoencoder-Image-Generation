@@ -309,3 +309,36 @@ def test_latent_pca_handles_single_dimension():
     assert np.all(coordinates[:, 1] == 0)
     assert explained[0] == 1.0
     assert explained[1] == 0.0
+
+
+def test_noise_robustness_aggregation_weights_by_image_count():
+    from noise_robustness import aggregate_records
+
+    rows = [
+        {"noise_sigma": 0.2, "class_label": "0", "count": 2,
+         "mse": 0.1, "mae": 0.2, "psnr_db": 10.0},
+        {"noise_sigma": 0.2, "class_label": "0", "count": 1,
+         "mse": 0.4, "mae": 0.5, "psnr_db": 7.0},
+    ]
+    result = aggregate_records(rows)
+    assert len(result) == 1
+    assert result[0]["image_count"] == 3
+    assert abs(result[0]["mse"] - 0.2) < 1e-9
+    assert abs(result[0]["mae"] - 0.3) < 1e-9
+    assert abs(result[0]["psnr_db"] - 9.0) < 1e-9
+
+
+def test_noise_robustness_rejects_invalid_counts_and_non_finite_values():
+    import pytest
+    from noise_robustness import aggregate_records
+
+    with pytest.raises(ValueError):
+        aggregate_records([{
+            "noise_sigma": 0.2, "class_label": "1", "count": 0,
+            "mse": 0.1, "mae": 0.1, "psnr_db": 10.0,
+        }])
+    with pytest.raises(ValueError):
+        aggregate_records([{
+            "noise_sigma": 0.2, "class_label": "1", "count": 1,
+            "mse": float("nan"), "mae": 0.1, "psnr_db": 10.0,
+        }])
