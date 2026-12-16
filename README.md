@@ -434,3 +434,23 @@ Outputs are written to `comparison/hyperparameter_search/`:
 - Each candidate/seed subfolder contains its own comparison artifacts and provenance metadata.
 
 The search reads only `validation_metrics.csv` for ranking; it never reads test metrics. It is a deterministic random search without replacement, not Bayesian optimization, and it cannot guarantee a global optimum. Validation performance is used for selection, so the winning validation score is not an unbiased final estimate. Rerun leading candidates with more seeds, then evaluate the selected configuration on the held-out test set once for final reporting. Small search budgets and seed counts make the ranking exploratory.
+
+
+## Final candidate evaluation (after validation selection)
+
+Hyperparameter tuning now uses strict test-set isolation. During the search, `hyperparameter_search.py` passes `--skip-test-evaluation` to the comparison runner. In this mode, the test split is not loaded, evaluated, or used to create test metrics. Per-run metadata records `test_evaluation_status: skipped`.
+
+After the validation search finishes, perform a separate final evaluation of the selected configuration:
+
+```bash
+python final_candidate_evaluation.py --search-dir comparison/hyperparameter_search --seeds 101 202 303 --epochs 10
+```
+
+This reads the best validation-ranked configuration, trains fresh final models with the specified seeds, restores each model's best validation checkpoint, and then evaluates on the held-out test split. The configuration is not changed based on test results. Outputs are saved under `comparison/final_candidate_evaluation/`:
+
+- `final_test_metrics_by_seed.csv` — measured test metrics for every final seed and model.
+- `final_test_metrics_summary.csv` — mean and sample standard deviation across final training seeds.
+- `final_evaluation_report.json` and `final_evaluation_report.md` — selected configuration, test results, and evaluation protocol.
+- A separate run folder per seed contains checkpoints, previews, metadata, and comparison metrics.
+
+The default final seeds (101, 202, 303) are distinct from the default tuning seeds (11, 22). Use at least three final seeds where compute permits. These results estimate performance for the selected configuration on this dataset and corruption protocol; they do not establish universal superiority or cover other datasets/noise distributions. Do not change hyperparameters after inspecting test results and continue to call the same test set a final holdout.
