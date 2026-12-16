@@ -11,6 +11,7 @@ DATASETS = [
     ("Validation metrics", "comparison/validation_metrics.csv", "Run compare_autoencoders.py; validation-only scores"),
     ("Hyperparameter search summary", "comparison/hyperparameter_search/validation_search_summary.csv", "Run hyperparameter_search.py; ranking uses validation metrics only"),
     ("Final candidate test metrics", "comparison/final_candidate_evaluation/final_test_metrics_summary.csv", "Run final_candidate_evaluation.py after validation-based selection"),
+    ("Final paired test uncertainty", "comparison/final_candidate_evaluation/statistical_analysis/paired_test_differences.csv", "Run final_candidate_statistics.py after final multi-seed evaluation"),
     ("Training history", "comparison/training_history.csv", "Run compare_autoencoders.py"),
     ("Multi-seed comparison", "comparison/multi_seed/multi_seed_summary.csv", "Run multi_seed_comparison.py"),
     ("Paired statistical analysis", "comparison/statistical_analysis/paired_statistical_analysis.csv", "Run statistical_analysis.py after completing multi-seed runs"),
@@ -125,6 +126,14 @@ def build_dashboard(root: Path, output: Path):
         md.append("")
     analysis_html = []
     statistical_md = safe_repo_file(root, "comparison/statistical_analysis/paired_statistical_analysis.md")
+    final_stats_md = safe_repo_file(root, "comparison/final_candidate_evaluation/statistical_analysis/paired_test_differences.md")
+    final_stats_json = safe_repo_file(root, "comparison/final_candidate_evaluation/statistical_analysis/paired_test_differences.json")
+    if final_stats_md.is_file():
+        target = Path(os.path.relpath(final_stats_md, output)).as_posix()
+        analysis_html.append("<p><a href='" + html.escape(target, quote=True) + "'>Open final paired test analysis</a></p>")
+    if final_stats_json.is_file():
+        target = Path(os.path.relpath(final_stats_json, output)).as_posix()
+        analysis_html.append("<p><a href='" + html.escape(target, quote=True) + "'>Open final paired test analysis JSON</a></p>")
     statistical_json = safe_repo_file(root, "comparison/statistical_analysis/paired_statistical_analysis.json")
     if statistical_md.is_file():
         target = Path(os.path.relpath(statistical_md, output)).as_posix()
