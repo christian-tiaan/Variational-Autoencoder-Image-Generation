@@ -249,3 +249,29 @@ python unified_autoencoder.py --dataset fashion --epochs 30 --patience 5 --sched
 ```
 
 Validation and test noise use separate fixed seeds by default. The test set is not used for checkpoint selection. The updated training scripts are committed but have not been executed in this repository, so no training or performance result is claimed.
+
+
+## Latent-space and reconstruction diagnostics
+
+After training the unified VAE, inspect its learned latent representation and reconstruction behaviour:
+
+```bash
+python latent_diagnostics.py --checkpoint outputs/variational_denoising_autoencoder.pth
+```
+
+The script uses the held-out test split and the checkpoint's recorded dataset by default. It does not retrain or update model weights. Outputs are saved under `evaluation/latent_diagnostics/`:
+
+- `latent_dimension_statistics.csv` — posterior mean, standard deviation, posterior variance, mean KL contribution, and a clearly defined active-unit indicator for each latent dimension.
+- `latent_pca_coordinates.csv` and `latent_pca.png` — two-dimensional PCA projection of posterior means, colored by dataset class.
+- `mean_absolute_pixel_error.csv` and `mean_squared_pixel_error.csv` — full-test-set spatial error maps.
+- `reconstruction_error_maps.png` — heatmaps showing where reconstruction errors concentrate.
+- `clean_vs_reconstruction.png` — clean and reconstructed test examples.
+- `latent_diagnostics_summary.txt` — dataset size, active-unit count, KL summary, PCA variance, and average pixel errors.
+
+Use `--noise-sigma` and `--noise-seed` to reproduce the corruption protocol used by a training or comparison run. For example:
+
+```bash
+python latent_diagnostics.py --checkpoint outputs/variational_denoising_autoencoder.pth --noise-sigma 0.4 --noise-seed 123
+```
+
+Interpretation cautions: PCA is a visualization, not a generative-quality metric. The active-unit threshold (posterior-mean variance greater than 0.01) is a diagnostic convention, not a universal definition of useful dimensions. Pixel error maps aggregate over the entire held-out test set, not only the displayed preview examples. This diagnostics script and its unit tests are committed source code; they have not been executed and no diagnostic values are available yet.
