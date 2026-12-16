@@ -315,3 +315,22 @@ Outputs are saved under `evaluation/image_quality/`:
 - `image_quality_summary.txt` — evaluation settings, SSIM, and sample-diversity statistics.
 
 SSIM is a structural reconstruction metric, not a measure of generative distribution fidelity. Pixel-space diversity is descriptive and cannot establish perceptual quality, novelty, or absence of mode collapse. Class-centroid paths are diagnostic visualizations, not class-conditional generation because the model is not conditioned on labels. This script requires a trained checkpoint and has not been executed; no scores or quality claims are available yet.
+
+## Unified research dashboard
+
+Build a single browser-friendly overview of available experiment outputs:
+
+```bash
+python generate_research_dashboard.py
+```
+
+The reporting-only script reads existing CSV artifacts from the controlled comparison, training history, multi-seed comparison, ablation study, denoising evaluation, noise robustness sweep, image-quality evaluation, and latent diagnostics. It also discovers existing PNG/JPEG/WebP artifacts in the known output folders.
+
+Generated files:
+
+- `research_dashboard/index.html` — browser-friendly dashboard.
+- `research_dashboard/research_dashboard.md` — Markdown research summary.
+
+Use `--root-dir` to select a repository checkout and `--output-dir` to change the output folder. The dashboard uses only Python's standard library; it does not train models or recompute metrics. Missing, empty, or malformed result files are marked unavailable rather than replaced with fabricated values. CSV previews are bounded to 200 rows, and CSV-derived HTML text is escaped.
+
+This dashboard is a reporting layer, not evidence that any experiment has been executed. Run the corresponding experiment scripts with a trained checkpoint to populate its sections. Existing caveats about differing training objectives and interpretation of SSIM, latent projections, and sample diversity continue to apply.
