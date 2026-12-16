@@ -1,0 +1,48 @@
+name: Repository validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Python and notebooks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile Python source
+        run: python -m compileall -q unified_autoencoder.py
+
+      - name: Validate Jupyter notebook JSON
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          notebooks = [
+              Path("vae_fashion_mnist.ipynb"),
+              Path("reference_notebooks/denoising_autoencoder_mnist.ipynb"),
+          ]
+
+          for notebook in notebooks:
+              with notebook.open(encoding="utf-8") as file:
+                  data = json.load(file)
+              if data.get("nbformat") != 4:
+                  raise SystemExit(f"{notebook}: expected notebook format 4")
+              if not isinstance(data.get("cells"), list):
+                  raise SystemExit(f"{notebook}: missing cells list")
+              print(f"Validated {notebook}")
+          PY
