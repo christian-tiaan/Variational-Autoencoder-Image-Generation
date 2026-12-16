@@ -212,3 +212,30 @@ def test_ablation_aggregation_rejects_non_finite_metrics():
 
     with pytest.raises(ValueError):
         aggregate_ablation(records)
+
+
+def test_comparison_early_stopping_tracks_best_epoch_and_patience():
+    from compare_autoencoders import update_early_stopping
+
+    state = {
+        "best_metric": float("inf"),
+        "best_epoch": 0,
+        "bad_epochs": 0,
+        "epoch": 1,
+    }
+    assert update_early_stopping(state, 0.5, patience=2, min_delta=0.01)
+    assert state["best_epoch"] == 1
+    assert state["bad_epochs"] == 0
+
+    state["epoch"] = 2
+    assert not update_early_stopping(state, 0.495, patience=2, min_delta=0.01)
+    assert state["bad_epochs"] == 1
+
+    state["epoch"] = 3
+    assert update_early_stopping(state, 0.47, patience=2, min_delta=0.01)
+    assert state["best_epoch"] == 3
+    assert state["bad_epochs"] == 0
+
+    state["epoch"] = 4
+    assert not update_early_stopping(state, 0.48, patience=2, min_delta=0.01)
+    assert state["bad_epochs"] == 1
