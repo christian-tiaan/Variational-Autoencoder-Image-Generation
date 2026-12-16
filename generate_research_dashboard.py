@@ -117,6 +117,17 @@ def build_dashboard(root: Path, output: Path):
                "| " + " | ".join("---" for _ in item["headers"]) + " |"]
         md += ["| " + " | ".join(str(v).replace("|", "\\|") for v in row) + " |" for row in item["rows"]]
         md.append("")
+    analysis_html = []
+    analysis_md = safe_repo_file(root, "comparison/analysis/experiment_analysis.md")
+    analysis_page = safe_repo_file(root, "comparison/analysis/experiment_analysis.html")
+    if analysis_page.is_file():
+        target = Path(os.path.relpath(analysis_page, output)).as_posix()
+        analysis_html.append("<p><a href='" + html.escape(target, quote=True) + "'>Open automated experiment analysis report</a></p>")
+    if analysis_md.is_file():
+        target = Path(os.path.relpath(analysis_md, output)).as_posix()
+        analysis_html.append("<p><a href='" + html.escape(target, quote=True) + "'>Open Markdown analysis</a></p>")
+    if not analysis_html:
+        analysis_html.append("<p class='muted'>No automated analysis report yet. Run analyze_experiment_results.py after collecting results.</p>")
     metadata_html = []
     md += ["## Experiment provenance", ""]
     if not metadata_records:
@@ -163,6 +174,7 @@ figcaption{{font-size:.82rem;color:#475467;margin-top:8px;overflow-wrap:anywhere
 <header><h1>Unified Autoencoder Research Dashboard</h1><p>{available} of {len(sections)} result tables currently available.</p>
 <p class="muted">Only existing CSV outputs are displayed. Missing files are not replaced with fabricated values. Run the corresponding experiment after training to populate the dashboard.</p></header>
 {''.join(html_parts)}
+<section><h2>Automated experiment analysis</h2>{''.join(analysis_html)}</section>
 <section><h2>Experiment provenance</h2>{''.join(metadata_html)}</section>
 <section><h2>Available image artifacts</h2><div class="gallery">{''.join(gallery)}</div></section>
 </body></html>"""
