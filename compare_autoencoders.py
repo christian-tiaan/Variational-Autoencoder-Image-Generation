@@ -205,7 +205,7 @@ def main(args):
     full_train = datasets.MNIST(
         args.data_dir, train=True, download=True, transform=transform
     )
-    test_set = datasets.MNIST(
+    test_set = None if args.skip_test_evaluation else datasets.MNIST(
         args.data_dir, train=False, download=True, transform=transform
     )
     train_set, val_set = random_split(
@@ -223,12 +223,11 @@ def main(args):
         generator=torch.Generator().manual_seed(args.seed),
     )
     val_loader = DataLoader(val_set, batch_size=args.batch_size, shuffle=False)
-    test_loader = DataLoader(test_set, batch_size=args.batch_size, shuffle=False)
-    clean_test = torch.cat([images for images, _ in test_loader]).to(device)
-
-    # Use one fixed corruption tensor for both models.
-    noise_generator = torch.Generator(device=device).manual_seed(args.test_noise_seed)
-    noisy_test = corrupt(clean_test, args.noise_sigma, generator=noise_generator)
+    if not args.skip_test_evaluation:
+        test_loader = DataLoader(test_set, batch_size=args.batch_size, shuffle=False)
+        clean_test = torch.cat([images for images, _ in test_loader]).to(device)
+        noise_generator = torch.Generator(device=device).manual_seed(args.test_noise_seed)
+        noisy_test = corrupt(clean_test, args.noise_sigma, generator=noise_generator)
 
     # Initialize with distinct deterministic seeds to make the experiment repeatable.
     torch.manual_seed(args.seed + 1)
@@ -339,32 +338,24 @@ def main(args):
         args.validation_noise_seed, variational=True, batch_size=args.batch_size,
     )
 
-    baseline_prediction = predict_deterministic(
-        baseline, noisy_test, args.batch_size
-    )
-    vae_prediction = predict_variational(
-        variational, noisy_test, args.batch_size
-    )
-    noisy_metrics, noisy_mse = evaluate_predictions(noisy_test, clean_test)
-    baseline_metrics, baseline_mse = evaluate_predictions(
-        baseline_prediction, clean_test
-    )
-    vae_metrics, vae_mse = evaluate_predictions(vae_prediction, clean_test)
-
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
-
-    rows = [
-        {"model": "noisy_input", **noisy_metrics},
-        {"model": "deterministic_denoising_ae", **baseline_metrics},
-        {"model": "unified_variational_denoising_ae", **vae_metrics},
-    ]
-    with (output / "model_comparison_metrics.csv").open(
-        "w", newline="", encoding="utf-8"
-    ) as handle:
-        writer = csv.DictWriter(handle, fieldnames=["model", "mse", "mae", "psnr_db"])
-        writer.writeheader()
-        writer.writerows(rows)
+    rows = []
+    if not args.skip_test_evaluation:
+        baseline_prediction = predict_deterministic(baseline, noisy_test, args.batch_size)
+        vae_prediction = predict_variational(variational, noisy_test, args.batch_size)
+        noisy_metrics, _ = evaluate_predictions(noisy_test, clean_test)
+        baseline_metrics, _ = evaluate_predictions(baseline_prediction, clean_test)
+        vae_metrics, _ = evaluate_predictions(vae_prediction, clean_test)
+        rows = [
+            {"model": "noisy_input", **noisy_metrics},
+            {"model": "deterministic_denoising_ae", **baseline_metrics},
+            {"model": "unified_variational_denoising_ae", **vae_metrics},
+        ]
+        with (output / "model_comparison_metrics.csv").open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=["model", "mse", "mae", "psnr_db"])
+            writer.writeheader()
+            writer.writerows(rows)
 
     validation_rows = [
         {"model": "deterministic_denoising_ae", **baseline_validation_metrics},
@@ -384,17 +375,13 @@ def main(args):
         writer.writeheader()
         writer.writerows(history)
 
-    count = min(args.preview_count, len(clean_test))
-    save_image(
-        torch.cat([
-            clean_test[:count].cpu(),
-            noisy_test[:count].cpu(),
-            baseline_prediction[:count].cpu(),
-            vae_prediction[:count].cpu(),
-        ]),
-        output / "model_comparison_preview.png",
-        nrow=count,
-    )
+    if not args.skip_test_evaluation:
+        count = min(args.preview_count, len(clean_test))
+        save_image(
+            torch.cat([clean_test[:count].cpu(), noisy_test[:count].cpu(),
+                       baseline_prediction[:count].cpu(), vae_prediction[:count].cpu()]),
+            output / "model_comparison_preview.png", nrow=count,
+        )
     torch.save(
         {
             "model_state_dict": baseline.state_dict(),
@@ -432,25 +419,17 @@ def main(args):
     )
     metadata_path = write_experiment_metadata(output, metadata)
 
-    print("\nHeld-out test metrics (same fixed noisy inputs):")
-    for row in rows:
-        print(
-            f"{row['model']}: MSE={row['mse']:.6f}, "
-            f"MAE={row['mae']:.6f}, PSNR={row['psnr_db']:.3f} dB"
-        )
-    print(
-        f"Best epochs — deterministic: {baseline_checkpoint['best_epoch']}, "
-        f"variational: {vae_checkpoint['best_epoch']}"
-    )
-    print("\nParameter counts:")
-    print("Deterministic:", sum(p.numel() for p in baseline.parameters()))
-    print("Variational:", sum(p.numel() for p in variational.parameters()))
+    if args.skip_test_evaluation:
+        print("\\nTest-set access skipped by --skip-test-evaluation.")
+    else:
+        print("\\nHeld-out test metrics (same fixed noisy inputs):")
+        for row in rows:
+            print(f"{row['model']}: MSE={row['mse']:.6f}, MAE={row['mae']:.6f}, PSNR={row['psnr_db']:.3f} dB")
+    print(f"Best epochs — deterministic: {baseline_checkpoint['best_epoch']}, variational: {vae_checkpoint['best_epoch']}")
+    print("Parameter counts:", sum(p.numel() for p in baseline.parameters()), sum(p.numel() for p in variational.parameters()))
     print(f"Experiment metadata: {metadata_path}")
     print(f"Outputs saved to: {output.resolve()}")
-    print(
-        "\nNote: the training objectives differ (MSE vs BCE+KL). "
-        "Compare held-out image metrics, not raw training objectives."
-    )
+    print("Training objectives differ (MSE vs BCE+KL); compare held-out image metrics, not raw training objectives.")
 
 
 def parse_args():
@@ -476,6 +455,7 @@ def parse_args():
     parser.add_argument("--scheduler-patience", type=int, default=1)
     parser.add_argument("--lr-factor", type=float, default=0.5)
     parser.add_argument("--cpu", action="store_true")
+    parser.add_argument("--skip-test-evaluation", action="store_true", help="Do not load or evaluate the held-out test split.")
     args = parser.parse_args()
     if args.epochs < 1 or args.patience < 1 or args.scheduler_patience < 0:
         parser.error("epochs and patience must be positive; scheduler patience cannot be negative.")
