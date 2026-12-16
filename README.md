@@ -473,3 +473,20 @@ Outputs are written to `comparison/final_candidate_evaluation/statistical_analys
 - `paired_test_differences.md`
 
 The bootstrap resamples paired training seeds, not individual test images. Small seed counts produce unstable intervals. This is a post-selection analysis only; it does not alter hyperparameters or convert the test set into tuning data. It cannot establish universal superiority.
+
+
+## Evidence-based model card
+
+Generate Markdown and HTML model cards from available experiment provenance and final measured test metrics:
+
+```bash
+python generate_model_card.py
+```
+
+Outputs are written to `model_card/`:
+
+- `MODEL_CARD.md` — model details, intended/out-of-scope use, dataset, architecture, evaluation, limitations, ethical considerations, and provenance.
+- `MODEL_CARD.html` — readable HTML copy.
+- `model_card_status.json` — indicates whether final test metrics were available.
+
+The generator reads existing `experiment_metadata.json`, the validation search report, and final-candidate evaluation artifacts. It does not train, execute tests, or calculate new model metrics. If final held-out results are absent, the card says they are unavailable rather than inventing values. Regenerate after final evaluation and review all claims before publishing.
