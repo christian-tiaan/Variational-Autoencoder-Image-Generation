@@ -80,3 +80,29 @@ def test_evaluation_metrics_detect_reconstruction_error():
     assert abs(metrics["mse"] - 0.25) < 1e-6
     assert abs(metrics["mae"] - 0.5) < 1e-6
     assert metrics["psnr_db"] > 0
+
+
+
+def test_deterministic_comparison_baseline_output_shape():
+    from compare_autoencoders import DeterministicDenoisingAutoencoder
+
+    model = DeterministicDenoisingAutoencoder(latent_dim=64)
+    images = torch.rand(2, 1, 28, 28)
+    prediction = model(images)
+
+    assert prediction.shape == images.shape
+    assert torch.all((prediction >= 0) & (prediction <= 1))
+
+
+def test_comparison_noise_is_reproducible_with_fixed_generator():
+    from compare_autoencoders import corrupt
+
+    images = torch.rand(2, 1, 28, 28)
+    first = corrupt(
+        images, 0.4, generator=torch.Generator().manual_seed(123)
+    )
+    second = corrupt(
+        images, 0.4, generator=torch.Generator().manual_seed(123)
+    )
+
+    assert torch.equal(first, second)
