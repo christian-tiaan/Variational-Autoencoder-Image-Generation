@@ -20,6 +20,7 @@ from torchvision import datasets, transforms
 from torchvision.utils import save_image
 
 from unified_autoencoder import VariationalDenoisingAutoencoder
+from experiment_metadata import build_experiment_metadata, write_experiment_metadata
 
 
 class DeterministicDenoisingAutoencoder(nn.Module):
@@ -374,6 +375,21 @@ def main(args):
         output / "variational_model.pth",
     )
 
+    metadata = build_experiment_metadata(
+        args,
+        device,
+        {
+            "deterministic": sum(p.numel() for p in baseline.parameters()),
+            "variational": sum(p.numel() for p in variational.parameters()),
+        },
+        {
+            "deterministic": baseline_checkpoint["best_epoch"],
+            "variational": vae_checkpoint["best_epoch"],
+        },
+        rows,
+    )
+    metadata_path = write_experiment_metadata(output, metadata)
+
     print("\nHeld-out test metrics (same fixed noisy inputs):")
     for row in rows:
         print(
@@ -387,6 +403,7 @@ def main(args):
     print("\nParameter counts:")
     print("Deterministic:", sum(p.numel() for p in baseline.parameters()))
     print("Variational:", sum(p.numel() for p in variational.parameters()))
+    print(f"Experiment metadata: {metadata_path}")
     print(f"Outputs saved to: {output.resolve()}")
     print(
         "\nNote: the training objectives differ (MSE vs BCE+KL). "
