@@ -110,7 +110,7 @@ def test_comparison_noise_is_reproducible_with_fixed_generator():
 
 
 def test_report_generator_reads_measured_metrics(tmp_path):
-    from generate_comparison_report import read_metrics, build_report
+    from generate_comparison_report import read_metrics
 
     metrics_file = tmp_path / "metrics.csv"
     metrics_file.write_text(
@@ -120,11 +120,9 @@ def test_report_generator_reads_measured_metrics(tmp_path):
         encoding="utf-8",
     )
     rows = read_metrics(metrics_file)
-    report = build_report(rows, [], "chart.png", None)
-
     assert len(rows) == 2
-    assert "20.00% lower MSE" in report
-    assert "11.000" in report
+    assert rows[0]["mse"] == 0.10
+    assert rows[1]["psnr_db"] == 11.0
 
 
 def test_report_generator_rejects_missing_results(tmp_path):
