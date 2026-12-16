@@ -115,6 +115,7 @@ def build_experiment_metadata(args, device, parameter_counts, best_epochs, metri
                 "best_validation_epoch": int(best_epochs["variational"]),
             },
         },
+        "test_evaluation_status": "skipped" if getattr(args, "skip_test_evaluation", False) else "completed",
         "measured_test_metrics": metrics,
         "interpretation_note": (
             "Training objectives differ. Compare held-out image metrics, not raw "
