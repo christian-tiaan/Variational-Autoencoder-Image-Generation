@@ -367,3 +367,17 @@ It writes `comparison/analysis/experiment_analysis.json`, `experiment_analysis.m
 A configuration is eligible for the Pareto-front summary only when its paired VAE and deterministic rows each represent at least two runs. Single-run or incomplete results may be shown as preliminary comparisons but are not treated as robust multi-seed evidence. The analysis does not run significance tests, infer missing results, or claim a universal winner. The dashboard links to the generated analysis reports when present.
 
 The deterministic model and VAE use different training objectives, so interpret the held-out metrics as image-quality comparisons under the documented evaluation protocol, not as a comparison of training-loss values.
+
+## Experiment fingerprints and artifact provenance
+
+Every controlled comparison now records a reproducibility manifest in `experiment_metadata.json`. The manifest includes:
+
+- A SHA-256 configuration fingerprint generated from stable experiment settings. Output and data-directory paths, preview count, and the CPU-selection flag are excluded so relocating an otherwise identical run does not change its configuration fingerprint.
+- SHA-256 hashes and file sizes for available MNIST raw dataset files.
+- SHA-256 hashes and file sizes for the saved deterministic and variational checkpoints.
+- Python and installed package versions, execution device, and the source revision when supplied by the runtime as `GITHUB_SHA`.
+- Existing random seeds, model settings, parameter counts, best validation epochs, and measured held-out metrics.
+
+Dataset hashes are marked unavailable if the MNIST raw files are not present when metadata is created. A missing source revision is recorded as unavailable rather than guessed. The configuration fingerprint identifies settings, not the complete software environment; use the recorded package versions and source revision alongside it when comparing runs. Checkpoint and dataset hashes identify exact files, but do not by themselves guarantee bitwise reproducibility across different hardware or nondeterministic kernels.
+
+The research dashboard displays a shortened configuration fingerprint, source revision, and count of hashed dataset files for each recorded run.
