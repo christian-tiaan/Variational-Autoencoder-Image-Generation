@@ -135,7 +135,7 @@ def validate_variational(model, loader, device, sigma, beta, seed):
     return total / len(loader.dataset)
 
 
-def update_early_stopping(state, metric, patience, min_delta):
+def update_early_stopping(state, metric, min_delta):
     """Update a min-mode early-stopping state; return whether improvement occurred."""
     if metric < state["best_metric"] - min_delta:
         state["best_metric"] = metric
@@ -250,7 +250,7 @@ def main(args):
         baseline_stop["epoch"] = epoch
         vae_stop["epoch"] = epoch
         if update_early_stopping(
-            baseline_stop, baseline_val, args.patience, args.min_delta
+            baseline_stop, baseline_val, args.min_delta
         ):
             torch.save({
                 "model_state_dict": baseline.state_dict(),
@@ -260,7 +260,7 @@ def main(args):
                 "best_validation_metric": baseline_val,
             }, baseline_best_path)
         if update_early_stopping(
-            vae_stop, vae_val, args.patience, args.min_delta
+            vae_stop, vae_val, args.min_delta
         ):
             torch.save({
                 "model_state_dict": variational.state_dict(),
@@ -411,7 +411,12 @@ def parse_args():
     parser.add_argument("--scheduler-patience", type=int, default=1)
     parser.add_argument("--lr-factor", type=float, default=0.5)
     parser.add_argument("--cpu", action="store_true")
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.epochs < 1 or args.patience < 1 or args.scheduler_patience < 0:
+        parser.error("epochs and patience must be positive; scheduler patience cannot be negative.")
+    if args.min_delta < 0 or not 0 < args.lr_factor < 1:
+        parser.error("min-delta must be non-negative and lr-factor must be between 0 and 1.")
+    return args
 
 
 if __name__ == "__main__":
