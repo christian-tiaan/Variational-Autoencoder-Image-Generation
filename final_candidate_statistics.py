@@ -67,7 +67,7 @@ def analyze(paired, confidence=.95, resamples=10000, seed=2026):
         values=[row[metric] for row in paired]
         avg,lo,hi=bootstrap_mean_ci(values,confidence,resamples,seed+offset)
         sd=stdev(values)
-        dz=avg/sd if sd>0 else (0.0 if avg==0 else math.copysign(float("inf"),avg))
+        dz=avg/sd if sd>0 else (0.0 if avg==0 else None)
         results.append({"metric":metric,"paired_seed_count":len(values),
                         "vae_minus_baseline_mean":avg,"difference_sd":sd,
                         "ci_lower":lo,"ci_upper":hi,"paired_cohens_dz":dz})
@@ -100,7 +100,8 @@ def main():
            "| Metric | Mean difference | Sample SD | Bootstrap CI | Cohen's dz |",
            "|---|---:|---:|---:|---:|"]
     for r in results:
-        lines.append(f"| {r['metric']} | {r['vae_minus_baseline_mean']:.7g} | {r['difference_sd']:.7g} | [{r['ci_lower']:.7g}, {r['ci_upper']:.7g}] | {r['paired_cohens_dz']:.5g} |")
+        effect = f"{r['paired_cohens_dz']:.5g}" if r["paired_cohens_dz"] is not None else "undefined (zero SD)"
+        lines.append(f"| {r['metric']} | {r['vae_minus_baseline_mean']:.7g} | {r['difference_sd']:.7g} | [{r['ci_lower']:.7g}, {r['ci_upper']:.7g}] | {effect} |")
     lines += ["","## Interpretation limits","",
               "- The bootstrap resamples paired training seeds, not test images.",
               "- A small number of seeds yields unstable uncertainty estimates.",
