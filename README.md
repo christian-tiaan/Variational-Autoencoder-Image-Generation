@@ -490,3 +490,24 @@ Outputs are written to `model_card/`:
 - `model_card_status.json` — indicates whether final test metrics were available.
 
 The generator reads existing `experiment_metadata.json`, the validation search report, and final-candidate evaluation artifacts. It does not train, execute tests, or calculate new model metrics. If final held-out results are absent, the card says they are unavailable rather than inventing values. Regenerate after final evaluation and review all claims before publishing.
+
+
+## Versioned release preparation
+
+After completing the validation-only hyperparameter search, final multi-seed held-out evaluation, paired uncertainty analysis, and model-card generation, prepare a release bundle:
+
+```bash
+python prepare_release.py --version 0.1.0
+```
+
+The release utility checks for the reviewed model card, final evaluation report, final test summary, paired statistical report, per-seed VAE checkpoint, and per-seed experiment metadata. If any required evidence is missing, it writes a checklist and stops without creating a ZIP.
+
+For a checklist-only preflight while experiments are incomplete:
+
+```bash
+python prepare_release.py --version 0.1.0 --allow-incomplete
+```
+
+Successful packaging creates `release/unified-autoencoder-0.1.0.zip`, `RELEASE_MANIFEST.json` (SHA-256 and byte size for each included artifact), `RELEASE_CHECKLIST.md`, and `RELEASE_READINESS.json`. The archive includes evaluation evidence, model card, metadata, and final VAE checkpoints. It does not include training data.
+
+A passing file check is not scientific or legal approval. Manually review the model card, source revision, checkpoint-to-report correspondence, dependency versions, dataset/artifact redistribution permissions, license, and archive contents before publishing. This script does not train, evaluate, or publish a GitHub Release.
