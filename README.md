@@ -399,3 +399,17 @@ The analyzer reads each seed's original `seed_<id>/model_comparison_metrics.csv`
 Use `--seeds 11 22 33` to select explicit completed seed folders, `--resamples` to change the bootstrap resample count (default 10,000), `--confidence` to change the interval level (default 0.95), and `--bootstrap-seed` to make the resampling reproducible. At least two complete paired seeds are required. Missing per-seed CSVs or invalid metrics cause a clear error rather than being inferred from summary means.
 
 The bootstrap resampling unit is the independent seed-level paired difference, not each test image. With only two or three seeds, confidence intervals are necessarily coarse and should be treated as exploratory; collect more independent seeds for more stable uncertainty estimates. A confidence interval containing zero does not prove equivalence, and one excluding zero does not establish practical importance. Cohen's dz is descriptive and is unavailable when the paired differences have zero sample standard deviation. These analyses do not claim a universal winner, and the two models still use different training objectives.
+
+## Paired ablation uncertainty analysis
+
+After completing an ablation study with at least two matched seeds per configuration, run:
+
+```bash
+python ablation_statistical_analysis.py --root-dir comparison/ablation
+```
+
+The analyzer reads individual `latent_<dim>_noise_<sigma>_beta_<beta>_seed_<seed>/model_comparison_metrics.csv` files instead of relying on aggregate means and standard deviations. It reports paired VAE-minus-deterministic differences and bootstrap confidence intervals for MSE, MAE, and PSNR within each configuration. It also reports paired VAE factor-level contrasts for adjacent sorted latent-dimension, noise, and beta levels, matching the other factors and seed, plus paired Cohen's dz when defined.
+
+Outputs are written to `comparison/ablation/statistical_analysis/`: JSON and Markdown reports, a per-configuration CSV, and a factor-contrast CSV. Configurations with fewer than two seed pairs and factor contrasts with fewer than two matched seeds are omitted. Use `--resamples`, `--confidence`, and `--bootstrap-seed` to control the reproducible percentile bootstrap.
+
+Intervals resample seed-level paired differences, not individual test images. With small seed counts they are coarse and exploratory. Factor contrasts describe the measured configurations and do not establish causality, statistical certainty, or a universally optimal hyperparameter. A CI including zero is not proof of equivalence; a CI excluding zero is not proof of practical importance.
