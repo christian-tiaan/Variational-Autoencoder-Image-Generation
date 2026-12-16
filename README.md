@@ -36,6 +36,7 @@ This combines the denoising reconstruction target with the VAE latent regulariza
 ## Repository contents
 
 - `unified_autoencoder.py` — shared model, data loading, training, evaluation, denoising, and generation.
+- `unified_autoencoder_experiment.ipynb` — guided end-to-end notebook for training, denoising, reconstruction, latent-space projection, interpolation, and generation.
 - `vae_fashion_mnist.ipynb` — original Fashion-MNIST VAE experiment.
 - `reference_notebooks/denoising_autoencoder_mnist.ipynb` — original MNIST denoising experiment.
 - `assets/denoising/` — denoising experiment visualizations.
