@@ -12,6 +12,8 @@ DATASETS = [
     ("Multi-seed comparison", "comparison/multi_seed/multi_seed_summary.csv", "Run multi_seed_comparison.py"),
     ("Paired statistical analysis", "comparison/statistical_analysis/paired_statistical_analysis.csv", "Run statistical_analysis.py after completing multi-seed runs"),
     ("Ablation study", "comparison/ablation/ablation_summary.csv", "Run ablation_study.py"),
+    ("Ablation paired statistics", "comparison/ablation/statistical_analysis/ablation_paired_comparisons.csv", "Run ablation_statistical_analysis.py after completing ablation runs"),
+    ("Ablation factor contrasts", "comparison/ablation/statistical_analysis/ablation_factor_contrasts.csv", "Run ablation_statistical_analysis.py after completing ablation runs"),
     ("Denoising evaluation", "evaluation/denoising_metrics.csv", "Run evaluate_denoising.py with a trained checkpoint"),
     ("Noise robustness", "evaluation/noise_robustness/noise_robustness_metrics.csv", "Run noise_robustness.py with a trained checkpoint"),
     ("Image quality / SSIM", "evaluation/image_quality/ssim_by_class.csv", "Run image_quality_evaluation.py with a trained checkpoint"),
