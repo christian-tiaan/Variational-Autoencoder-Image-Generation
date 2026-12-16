@@ -190,3 +190,36 @@ The aggregate outputs are:
 At least two unique seeds are required. You can pass `--cpu` to force CPU execution, or adjust `--batch-size`, `--noise-sigma`, `--beta`, `--data-dir`, and `--output-dir`.
 
 The summary reports descriptive variation across runs, not a formal statistical significance test. Both models share the same data split and test corruption within each run, but their training objectives remain different. This experiment runner and its aggregation tests are committed source code; the runs have not been executed and no multi-seed results are available yet.
+
+
+## VAE ablation study
+
+Run a small factorial experiment to study the effect of latent dimension, Gaussian noise strength, and KL weight:
+
+```bash
+python ablation_study.py
+```
+
+Default grid:
+
+- Latent dimensions: 8 and 16
+- Noise standard deviations: 0.2 and 0.4
+- KL weights (beta): 0.1 and 1.0
+- Random seeds: 11 and 22
+- Epochs per run: 5
+
+This default grid contains 8 configurations and 16 paired model-training runs. Each configuration trains the deterministic reference model and the unified VAE for each seed, using the same data split and fixed test corruption. The deterministic baseline is retrained for each configuration, so compare it only within the matching noise level; its own latent dimension remains fixed by `--baseline-latent-dim`.
+
+The outputs are written to `comparison/ablation/`:
+
+- `ablation_summary.csv` — mean and sample standard deviation of test MSE, MAE, and PSNR by configuration and model.
+- `ablation_summary.md` — readable results table and interpretation cautions.
+- A separate folder for each configuration and seed, containing the original comparison CSV, preview, and checkpoints.
+
+Customize the grid with `--latent-dims`, `--noise-levels`, `--betas`, and `--seeds`. For example:
+
+```bash
+python ablation_study.py --latent-dims 8 16 32 --noise-levels 0.2 0.4 0.6 --betas 0.1 0.5 1.0 --seeds 11 22 33 --epochs 10
+```
+
+The expanded example runs 27 configurations across three seeds (81 paired comparisons), so it can require substantial compute time. Use `--cpu` to force CPU execution; CUDA is selected automatically when available otherwise. The ablation runner and tests are source code only and have not been executed. No best configuration or performance claim is made until the experiment produces measured results.
