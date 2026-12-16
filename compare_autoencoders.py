@@ -150,7 +150,7 @@ def main(args):
     )
     train_set, _ = random_split(
         full_train, [55000, 5000],
-        generator=torch.Generator().manual_seed(args.seed),
+        generator=torch.Generator().manual_seed(args.split_seed),
     )
     loader = DataLoader(
         train_set, batch_size=args.batch_size, shuffle=True,
@@ -284,7 +284,10 @@ def parse_args():
     parser.add_argument("--baseline-latent-dim", type=int, default=64)
     parser.add_argument("--vae-latent-dim", type=int, default=16)
     parser.add_argument("--preview-count", type=int, default=8)
-    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--seed", type=int, default=42,
+                        help="Model initialization and training-shuffle seed.")
+    parser.add_argument("--split-seed", type=int, default=42,
+                        help="Fixed seed for the train/validation split.")
     parser.add_argument("--test-noise-seed", type=int, default=123)
     parser.add_argument("--cpu", action="store_true")
     return parser.parse_args()
