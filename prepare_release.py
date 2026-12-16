@@ -15,8 +15,7 @@ REQUIRED = {
     "comparison/final_candidate_evaluation/statistical_analysis/paired_test_differences.json": "Paired uncertainty analysis",
 }
 CHECKPOINT_CANDIDATES = [
-    "comparison/final_candidate_evaluation/final_variational_model.pth",
-    "comparison/final_candidate_evaluation/variational_model.pth",
+    "comparison/final_candidate_evaluation/seed_*/variational_model.pth",
 ]
 METADATA_GLOB = "comparison/final_candidate_evaluation/**/experiment_metadata.json"
 
@@ -34,10 +33,10 @@ def prepare(root:Path, version:str, output:Path, allow_incomplete:bool=False):
     for rel,label in REQUIRED.items():
         p=root/rel
         checks.append({"item":label,"path":rel,"status":"present" if p.is_file() else "missing"})
-    checkpoints=[root/p for p in CHECKPOINT_CANDIDATES if (root/p).is_file()]
+    checkpoints=sorted((root/"comparison"/"final_candidate_evaluation").glob("seed_*/variational_model.pth")) if (root/"comparison"/"final_candidate_evaluation").is_dir() else []
     checks.append({"item":"Final VAE checkpoint","path":str(checkpoints[0].relative_to(root)) if checkpoints else None,
                    "status":"present" if checkpoints else "missing"})
-    metadata=sorted(root.glob(METADATA_GLOB))
+    metadata=sorted((root/"comparison"/"final_candidate_evaluation").glob("seed_*/experiment_metadata.json")) if (root/"comparison"/"final_candidate_evaluation").is_dir() else []
     checks.append({"item":"Final experiment provenance metadata","path":str(metadata[0].relative_to(root)) if metadata else None,
                    "status":"present" if metadata else "missing"})
     ready=all(c["status"]=="present" for c in checks)
