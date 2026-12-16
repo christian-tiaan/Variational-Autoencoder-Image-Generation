@@ -177,3 +177,38 @@ def test_multi_seed_aggregation_rejects_non_finite_values():
     }
     with pytest.raises(ValueError):
         aggregate_runs([run])
+
+
+
+def test_ablation_aggregation_groups_configurations_and_computes_std():
+    from ablation_study import aggregate_ablation
+
+    records = [
+        {"latent_dim": 8, "noise_sigma": 0.2, "beta": 0.1,
+         "model": "unified_variational_denoising_ae",
+         "mse": 0.10, "mae": 0.08, "psnr_db": 10.0},
+        {"latent_dim": 8, "noise_sigma": 0.2, "beta": 0.1,
+         "model": "unified_variational_denoising_ae",
+         "mse": 0.08, "mae": 0.06, "psnr_db": 11.0},
+    ]
+
+    summary = aggregate_ablation(records)
+
+    assert len(summary) == 1
+    assert summary[0]["run_count"] == 2
+    assert abs(summary[0]["mse_mean"] - 0.09) < 1e-9
+    assert abs(summary[0]["mse_std"] - 0.0141421356) < 1e-8
+
+
+def test_ablation_aggregation_rejects_non_finite_metrics():
+    import pytest
+    from ablation_study import aggregate_ablation
+
+    records = [
+        {"latent_dim": 8, "noise_sigma": 0.2, "beta": 0.1,
+         "model": "unified_variational_denoising_ae",
+         "mse": float("nan"), "mae": 0.06, "psnr_db": 11.0},
+    ]
+
+    with pytest.raises(ValueError):
+        aggregate_ablation(records)
