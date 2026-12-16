@@ -295,3 +295,17 @@ def test_pixel_error_map_detects_known_error():
     assert squared[0, 0] == 1.0
     assert absolute[1, 1] == 0.0
     assert squared[1, 1] == 0.0
+
+
+def test_latent_pca_handles_single_dimension():
+    import numpy as np
+    from latent_diagnostics import pca_projection
+
+    coordinates, explained = pca_projection(
+        np.array([[0.0], [1.0], [2.0]]), components=2
+    )
+    assert coordinates.shape == (3, 2)
+    assert explained.shape == (2,)
+    assert np.all(coordinates[:, 1] == 0)
+    assert explained[0] == 1.0
+    assert explained[1] == 0.0
