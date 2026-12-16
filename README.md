@@ -275,3 +275,22 @@ python latent_diagnostics.py --checkpoint outputs/variational_denoising_autoenco
 ```
 
 Interpretation cautions: PCA is a visualization, not a generative-quality metric. The active-unit threshold (posterior-mean variance greater than 0.01) is a diagnostic convention, not a universal definition of useful dimensions. Pixel error maps aggregate over the entire held-out test set, not only the displayed preview examples. This diagnostics script and its unit tests are committed source code; they have not been executed and no diagnostic values are available yet.
+
+
+## Noise robustness evaluation
+
+Evaluate a trained checkpoint across multiple Gaussian corruption strengths without retraining:
+
+```bash
+python noise_robustness.py --checkpoint outputs/variational_denoising_autoencoder.pth
+```
+
+By default, the evaluator tests noise standard deviations 0.1 through 0.6. It reports held-out MSE, MAE, and PSNR for each dataset class, alongside a noisy-input reference. The same seeded underlying noise draws are scaled across levels to make the sweep more comparable.
+
+Outputs are saved under `evaluation/noise_robustness/`:
+
+- `noise_robustness_metrics.csv` — per-class and noisy-input metrics at each noise level.
+- `noise_robustness_curves.png` — metric curves across corruption strengths.
+- `noise_robustness_summary.txt` — evaluation settings and scope.
+
+Customize the sweep with `--noise-levels 0.1 0.25 0.5 0.75`, `--noise-seed`, and `--batch-size`. This is an inference-only evaluation; it requires an existing trained checkpoint. It does not create evidence of model robustness until the script is run and its measured outputs are reviewed.
