@@ -105,6 +105,9 @@ def main(args):
 
     all_mu, all_logvar, all_labels = [], [], []
     all_clean, all_recon = [], []
+    absolute_error_sum = None
+    squared_error_sum = None
+    image_count = 0
     generator = torch.Generator(device=device).manual_seed(args.noise_seed)
     processed = 0
     with torch.inference_mode():
@@ -118,6 +121,11 @@ def main(args):
             all_mu.append(mu.cpu().numpy())
             all_logvar.append(logvar.cpu().numpy())
             all_labels.append(labels.numpy())
+            batch_absolute = (reconstruction - clean).abs().sum(dim=(0, 1)).cpu().numpy()
+            batch_squared = (reconstruction - clean).square().sum(dim=(0, 1)).cpu().numpy()
+            absolute_error_sum = batch_absolute if absolute_error_sum is None else absolute_error_sum + batch_absolute
+            squared_error_sum = batch_squared if squared_error_sum is None else squared_error_sum + batch_squared
+            image_count += clean.size(0)
             if processed < args.preview_count:
                 remaining = args.preview_count - processed
                 all_clean.append(clean[:remaining].cpu())
@@ -131,7 +139,8 @@ def main(args):
     recon_preview = torch.cat(all_recon).numpy()
     stats = latent_statistics(mu, logvar)
     coordinates, explained = pca_projection(mu)
-    absolute_map, squared_map = pixel_error_map(recon_preview, clean_preview)
+    absolute_map = absolute_error_sum / image_count
+    squared_map = squared_error_sum / image_count
 
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
