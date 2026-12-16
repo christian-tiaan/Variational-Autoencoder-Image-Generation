@@ -109,6 +109,44 @@ def train_variational(model, loader, optimizer, device, sigma, beta):
 
 
 @torch.inference_mode()
+def validate_baseline(model, loader, device, sigma, seed):
+    model.eval()
+    total = 0.0
+    generator = torch.Generator(device=device).manual_seed(seed)
+    for clean, _ in loader:
+        clean = clean.to(device)
+        noisy = corrupt(clean, sigma, generator=generator)
+        total += F.mse_loss(model(noisy), clean, reduction="sum").item()
+    return total / len(loader.dataset)
+
+
+@torch.inference_mode()
+def validate_variational(model, loader, device, sigma, beta, seed):
+    model.eval()
+    total = 0.0
+    generator = torch.Generator(device=device).manual_seed(seed)
+    for clean, _ in loader:
+        clean = clean.to(device)
+        noisy = corrupt(clean, sigma, generator=generator)
+        reconstruction, mu, logvar = model(noisy, sample=False)
+        bce = F.binary_cross_entropy(reconstruction, clean, reduction="sum")
+        kl = -0.5 * torch.sum(1 + logvar - mu.square() - logvar.exp())
+        total += (bce + beta * kl).item()
+    return total / len(loader.dataset)
+
+
+def update_early_stopping(state, metric, patience, min_delta):
+    """Update a min-mode early-stopping state; return whether improvement occurred."""
+    if metric < state["best_metric"] - min_delta:
+        state["best_metric"] = metric
+        state["best_epoch"] = state["epoch"]
+        state["bad_epochs"] = 0
+        return True
+    state["bad_epochs"] += 1
+    return False
+
+
+@torch.inference_mode()
 def predict_deterministic(model, noisy, batch_size):
     model.eval()
     return torch.cat([model(batch) for batch in noisy.split(batch_size)])
@@ -148,7 +186,7 @@ def main(args):
     test_set = datasets.MNIST(
         args.data_dir, train=False, download=True, transform=transform
     )
-    train_set, _ = random_split(
+    train_set, val_set = random_split(
         full_train, [55000, 5000],
         generator=torch.Generator().manual_seed(args.split_seed),
     )
@@ -156,6 +194,7 @@ def main(args):
         train_set, batch_size=args.batch_size, shuffle=True,
         generator=torch.Generator().manual_seed(args.seed),
     )
+    val_loader = DataLoader(val_set, batch_size=args.batch_size, shuffle=False)
     test_loader = DataLoader(test_set, batch_size=args.batch_size, shuffle=False)
     clean_test = torch.cat([images for images, _ in test_loader]).to(device)
 
@@ -174,6 +213,20 @@ def main(args):
         variational.parameters(), lr=args.learning_rate
     )
 
+    baseline_scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+        baseline_optimizer, mode="min", factor=args.lr_factor,
+        patience=args.scheduler_patience,
+    )
+    vae_scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+        variational_optimizer, mode="min", factor=args.lr_factor,
+        patience=args.scheduler_patience,
+    )
+    baseline_stop = {"best_metric": float("inf"), "best_epoch": 0,
+                     "bad_epochs": 0, "epoch": 0}
+    vae_stop = {"best_metric": float("inf"), "best_epoch": 0,
+                "bad_epochs": 0, "epoch": 0}
+    baseline_best_path = Path(args.output_dir) / "deterministic_baseline_best.pth"
+    vae_best_path = Path(args.output_dir) / "variational_model_best.pth"
     history = []
     for epoch in range(1, args.epochs + 1):
         baseline_loss = train_baseline(
@@ -183,16 +236,69 @@ def main(args):
             variational, loader, variational_optimizer, device,
             args.noise_sigma, args.beta,
         )
+        baseline_val = validate_baseline(
+            baseline, val_loader, device, args.noise_sigma, args.validation_noise_seed
+        )
+        vae_val = validate_variational(
+            variational, val_loader, device, args.noise_sigma, args.beta,
+            args.validation_noise_seed,
+        )
+        baseline_scheduler.step(baseline_val)
+        vae_scheduler.step(vae_val)
+
+        baseline_stop["epoch"] = epoch
+        vae_stop["epoch"] = epoch
+        if update_early_stopping(
+            baseline_stop, baseline_val, args.patience, args.min_delta
+        ):
+            torch.save({
+                "model_state_dict": baseline.state_dict(),
+                "latent_dim": args.baseline_latent_dim,
+                "dataset": "mnist",
+                "best_epoch": epoch,
+                "best_validation_metric": baseline_val,
+            }, baseline_best_path)
+        if update_early_stopping(
+            vae_stop, vae_val, args.patience, args.min_delta
+        ):
+            torch.save({
+                "model_state_dict": variational.state_dict(),
+                "latent_dim": args.vae_latent_dim,
+                "dataset": "mnist",
+                "best_epoch": epoch,
+                "best_validation_metric": vae_val,
+                "beta": args.beta,
+            }, vae_best_path)
+
         history.append({
             "epoch": epoch,
             "deterministic_train_mse": baseline_loss,
+            "deterministic_validation_mse": baseline_val,
             "variational_train_objective": vae_loss,
+            "variational_validation_objective": vae_val,
+            "deterministic_learning_rate": baseline_optimizer.param_groups[0]["lr"],
+            "variational_learning_rate": variational_optimizer.param_groups[0]["lr"],
         })
         print(
             f"Epoch {epoch}/{args.epochs} | "
-            f"deterministic train MSE {baseline_loss:.6f} | "
-            f"VAE train objective {vae_loss:.6f}"
+            f"baseline train/val {baseline_loss:.6f}/{baseline_val:.6f} | "
+            f"VAE train/val {vae_loss:.6f}/{vae_val:.6f}"
         )
+        baseline_done = baseline_stop["bad_epochs"] >= args.patience
+        vae_done = vae_stop["bad_epochs"] >= args.patience
+        if baseline_done and vae_done:
+            print("Early stopping: both models reached their patience limit.")
+            break
+
+    # Restore each model's best validation checkpoint before test evaluation.
+    baseline_checkpoint = torch.load(
+        baseline_best_path, map_location=device, weights_only=True
+    )
+    vae_checkpoint = torch.load(
+        vae_best_path, map_location=device, weights_only=True
+    )
+    baseline.load_state_dict(baseline_checkpoint["model_state_dict"])
+    variational.load_state_dict(vae_checkpoint["model_state_dict"])
 
     baseline_prediction = predict_deterministic(
         baseline, noisy_test, args.batch_size
@@ -244,6 +350,8 @@ def main(args):
             "model_state_dict": baseline.state_dict(),
             "latent_dim": args.baseline_latent_dim,
             "dataset": "mnist",
+            "best_epoch": baseline_checkpoint["best_epoch"],
+            "best_validation_metric": baseline_checkpoint["best_validation_metric"],
         },
         output / "deterministic_baseline.pth",
     )
@@ -252,6 +360,9 @@ def main(args):
             "model_state_dict": variational.state_dict(),
             "latent_dim": args.vae_latent_dim,
             "dataset": "mnist",
+            "best_epoch": vae_checkpoint["best_epoch"],
+            "best_validation_metric": vae_checkpoint["best_validation_metric"],
+            "beta": args.beta,
         },
         output / "variational_model.pth",
     )
@@ -262,6 +373,10 @@ def main(args):
             f"{row['model']}: MSE={row['mse']:.6f}, "
             f"MAE={row['mae']:.6f}, PSNR={row['psnr_db']:.3f} dB"
         )
+    print(
+        f"Best epochs — deterministic: {baseline_checkpoint['best_epoch']}, "
+        f"variational: {vae_checkpoint['best_epoch']}"
+    )
     print("\nParameter counts:")
     print("Deterministic:", sum(p.numel() for p in baseline.parameters()))
     print("Variational:", sum(p.numel() for p in variational.parameters()))
@@ -289,6 +404,11 @@ def parse_args():
     parser.add_argument("--split-seed", type=int, default=42,
                         help="Fixed seed for the train/validation split.")
     parser.add_argument("--test-noise-seed", type=int, default=123)
+    parser.add_argument("--validation-noise-seed", type=int, default=321)
+    parser.add_argument("--patience", type=int, default=3)
+    parser.add_argument("--min-delta", type=float, default=1e-4)
+    parser.add_argument("--scheduler-patience", type=int, default=1)
+    parser.add_argument("--lr-factor", type=float, default=0.5)
     parser.add_argument("--cpu", action="store_true")
     return parser.parse_args()
 
