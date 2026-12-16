@@ -158,7 +158,7 @@ def build_analysis(root: Path):
         "ablation_comparisons": ablation,
         "pareto_configurations": [
             {key: value for key, value in item.items() if key != "vae_metric_means"}
-            for item in pareto_front(ablation)
+            for item in pareto_front([item for item in ablation if item["complete_multi_seed"]])
         ],
         "limitations": [
             "Mean and standard deviation are descriptive; this analysis is not a statistical significance test.",
