@@ -420,9 +420,9 @@ def main(args):
     metadata_path = write_experiment_metadata(output, metadata)
 
     if args.skip_test_evaluation:
-        print("\\nTest-set access skipped by --skip-test-evaluation.")
+        print("\nTest-set access skipped by --skip-test-evaluation.")
     else:
-        print("\\nHeld-out test metrics (same fixed noisy inputs):")
+        print("\nHeld-out test metrics (same fixed noisy inputs):")
         for row in rows:
             print(f"{row['model']}: MSE={row['mse']:.6f}, MAE={row['mae']:.6f}, PSNR={row['psnr_db']:.3f} dB")
     print(f"Best epochs — deterministic: {baseline_checkpoint['best_epoch']}, variational: {vae_checkpoint['best_epoch']}")
