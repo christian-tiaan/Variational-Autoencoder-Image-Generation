@@ -106,3 +106,41 @@ def test_comparison_noise_is_reproducible_with_fixed_generator():
     )
 
     assert torch.equal(first, second)
+
+
+
+def test_report_generator_reads_measured_metrics(tmp_path):
+    from generate_comparison_report import read_metrics, build_report
+
+    metrics_file = tmp_path / "metrics.csv"
+    metrics_file.write_text(
+        "model,mse,mae,psnr_db\n"
+        "deterministic_denoising_ae,0.10,0.20,10.0\n"
+        "unified_variational_denoising_ae,0.08,0.18,11.0\n",
+        encoding="utf-8",
+    )
+    rows = read_metrics(metrics_file)
+    report = build_report(rows, [], "chart.png", None)
+
+    assert len(rows) == 2
+    assert "20.00% lower MSE" in report
+    assert "11.000" in report
+
+
+def test_report_generator_rejects_missing_results(tmp_path):
+    import pytest
+    from generate_comparison_report import read_metrics
+
+    with pytest.raises(FileNotFoundError):
+        read_metrics(tmp_path / "not_created.csv")
+
+
+def test_report_generator_rejects_incomplete_csv(tmp_path):
+    import pytest
+    from generate_comparison_report import read_metrics
+
+    metrics_file = tmp_path / "bad.csv"
+    metrics_file.write_text("model,mse\nnoisy_input,0.3\n", encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        read_metrics(metrics_file)
