@@ -56,3 +56,27 @@ def test_vae_denoising_loss_is_finite_and_differentiable():
     assert torch.isfinite(kl_loss)
     total.backward()
     assert model.to_mu.weight.grad is not None
+
+
+
+def test_evaluation_metrics_are_zero_error_for_identical_images():
+    from evaluate_denoising import image_metrics
+
+    images = torch.rand(3, 1, 28, 28)
+    metrics = image_metrics(images, images)
+
+    assert metrics["mse"] == 0.0
+    assert metrics["mae"] == 0.0
+    assert metrics["psnr_db"] == float("inf")
+
+
+def test_evaluation_metrics_detect_reconstruction_error():
+    from evaluate_denoising import image_metrics
+
+    target = torch.zeros(2, 1, 28, 28)
+    prediction = torch.ones_like(target) * 0.5
+    metrics = image_metrics(prediction, target)
+
+    assert abs(metrics["mse"] - 0.25) < 1e-6
+    assert abs(metrics["mae"] - 0.5) < 1e-6
+    assert metrics["psnr_db"] > 0
