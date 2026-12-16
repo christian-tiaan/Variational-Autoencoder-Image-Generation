@@ -276,7 +276,14 @@ def parse_args():
     parser.add_argument("--scheduler-patience", type=int, default=2)
     parser.add_argument("--lr-factor", type=float, default=0.5)
     parser.add_argument("--cpu", action="store_true")
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.epochs < 1 or args.patience < 1 or args.scheduler_patience < 0:
+        parser.error("epochs and patience must be positive; scheduler patience cannot be negative.")
+    if args.min_delta < 0 or not 0 < args.lr_factor < 1:
+        parser.error("min-delta must be non-negative and lr-factor must be between 0 and 1.")
+    if args.latent_dim < 1 or args.noise_sigma < 0 or args.beta < 0:
+        parser.error("latent dimension must be positive; noise sigma and beta cannot be negative.")
+    return args
 
 
 if __name__ == "__main__":
