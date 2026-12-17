@@ -33,6 +33,8 @@ The script defaults to a **private** Space named `synvoraith-text-to-image`. To 
 
 If creation fails, read the CLI error and check your account's current ZeroGPU eligibility and quota. The script uses the `zero-a10g` hardware flavor and applies it again through the Space settings command so an existing CPU-backed Space is not accidentally reused without the required GPU hardware. Hugging Face documents `hf spaces settings SPACE_ID --hardware zero-a10g`; a CPU Space is not a substitute for ZeroGPU.
 
+### Build and Runtime logs
+
 When the script finishes, open the Space URL it prints. If it reports that the Space did not reach RUNNING, the script now prints the Build logs and the last 100 lines of Runtime logs automatically. You can also retrieve them later with `hf spaces logs YOUR_HF_USERNAME/synvoraith-text-to-image --build` and `hf spaces logs YOUR_HF_USERNAME/synvoraith-text-to-image --tail 100`. These commands show the build and runtime logs respectively; inspect the first relevant error before changing dependencies.
 
 ## Option B — browser-only upload
