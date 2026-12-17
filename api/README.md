@@ -10,7 +10,7 @@ This directory contains the FastAPI service used by the hosted Unified Autoencod
 - `POST /generate?count=1` generated PNG (count 1–16)
 - `POST /denoise` multipart image upload; returns a 28×28 grayscale PNG
 
-Inference remains unavailable (HTTP 503) until a compatible trained checkpoint is placed at `outputs/variational_denoising_autoencoder.pth` or `MODEL_CHECKPOINT` points to it. The API deliberately does not fabricate outputs.
+The API downloads the published Fashion-MNIST checkpoint from the `fashion-mnist-model` GitHub Release on the first `/model/status`, `/generate`, or `/denoise` request. The asset is SHA-256 verified before it is installed at `outputs/variational_denoising_autoencoder.pth`. Set `MODEL_CHECKPOINT_URL` to override the release asset URL, or `MODEL_CHECKPOINT` to change the local checkpoint path. If the download or compatibility check fails, inference returns HTTP 503 with a diagnostic status rather than fabricating outputs.
 
 ## Local run
 
@@ -21,7 +21,7 @@ pip install -r api/requirements.txt
 uvicorn api.app:app --host 0.0.0.0 --port 8000
 ```
 
-The model uses CPU inference. A free 512 MB hosted instance may not have enough memory for PyTorch; monitor memory before enabling checkpoint-backed inference in production.
+The model uses CPU inference. The checkpoint is approximately 771 KB. A free 512 MB hosted instance may still have limited memory for PyTorch; monitor memory and verify `/model/status` plus a real inference request after deployment.
 
 ## Render
 
