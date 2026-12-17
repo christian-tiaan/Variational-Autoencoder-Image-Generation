@@ -109,12 +109,18 @@ def generate(count: int = 1):
         raise HTTPException(status_code=400, detail="count must be between 1 and 16.")
     model = load_model()
     import torch
-    from torchvision.utils import save_image
+    import numpy as np
 
     with torch.inference_mode():
-        images = model.generate(count, device=_device).cpu()
+        images = model.generate(count, device=_device).cpu().numpy()
+    images = (images.clip(0.0, 1.0) * 255).astype("uint8")
+    rows = (count + 3) // 4
+    grid = Image.new("L", (min(count, 4) * 28, rows * 28))
+    for index, item in enumerate(images):
+        tile = Image.fromarray(item[0], mode="L")
+        grid.paste(tile, ((index % 4) * 28, (index // 4) * 28))
     output = io.BytesIO()
-    save_image(images, output, nrow=min(count, 4), format="PNG")
+    grid.save(output, format="PNG")
     output.seek(0)
     return StreamingResponse(output, media_type="image/png", headers={"Cache-Control": "no-store"})
 
@@ -134,13 +140,12 @@ async def denoise(file: UploadFile = File(...)):
     model = load_model()
     import numpy as np
     import torch
-    from torchvision.utils import save_image
-
     array = np.asarray(image, dtype="float32") / 255.0
     tensor = torch.from_numpy(array).unsqueeze(0).unsqueeze(0).to(_device)
     with torch.inference_mode():
         result = model.denoise(tensor).cpu()
     output = io.BytesIO()
-    save_image(result, output, format="PNG")
+    denoised = (result.numpy()[0, 0].clip(0.0, 1.0) * 255).astype("uint8")
+    Image.fromarray(denoised, mode="L").save(output, format="PNG")
     output.seek(0)
     return StreamingResponse(output, media_type="image/png", headers={"Cache-Control": "no-store"})
