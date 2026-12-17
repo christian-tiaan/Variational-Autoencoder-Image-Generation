@@ -1,0 +1,66 @@
+name: Train class-conditional Fashion-MNIST VAE
+
+on:
+  workflow_dispatch:
+    inputs:
+      epochs:
+        description: CPU training epochs
+        required: true
+        default: "5"
+        type: choice
+        options: ["3", "5", "10"]
+      seed:
+        description: Reproducible seed
+        required: true
+        default: "42"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  train-class-conditional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install CPU-only training dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1+cpu torchvision==0.20.1+cpu
+          python -m pip install pillow
+      - name: Train class-conditional model
+        run: |
+          python train_class_conditional_vae.py --epochs "${{ inputs.epochs }}" --seed "${{ inputs.seed }}" --output-dir outputs/class_conditional
+      - name: Verify checkpoint and sample grid
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import torch
+          p = Path("outputs/class_conditional/class_conditional_vae.pth")
+          payload = torch.load(p, map_location="cpu", weights_only=True)
+          required = {"model_state_dict", "latent_dim", "num_classes", "class_names", "dataset", "beta"}
+          missing = required.difference(payload)
+          if missing or payload["num_classes"] != 10 or len(payload["class_names"]) != 10:
+              raise SystemExit(f"Invalid class-conditional checkpoint; missing={sorted(missing)}")
+          if not Path("outputs/class_conditional/class_samples.png").is_file():
+              raise SystemExit("Class sample grid missing")
+          print(f"Validated checkpoint: {p.stat().st_size} bytes")
+          PY
+      - name: Publish class-conditional checkpoint
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: fashion-mnist-class-conditional
+          name: Fashion-MNIST class-conditional VAE
+          body: |
+            Separate class-conditional Fashion-MNIST VAE checkpoint.
+            Supports the ten dataset labels; this is not arbitrary text-to-image generation.
+          files: |
+            outputs/class_conditional/class_conditional_vae.pth
+            outputs/class_conditional/class_samples.png
+          overwrite_files: true
+          make_latest: false
