@@ -36,16 +36,23 @@ class ZeroGPUAppContractTests(unittest.TestCase):
 
     def test_supports_aspect_ratios_and_bounded_variations(self):
         for value in (
-            '"Square (1:1)"', '"Landscape (3:2)"', '"Portrait (2:3)"',
-            '"Widescreen (16:9)"', '"Tall (9:16)"', '"Large square (1024)"',
+            '"Social post square (1:1) · 1024×1024"',
+            '"Social post portrait (4:5) · 768×960"',
+            '"Social story / reel (9:16) · 576×1024"',
+            '"Poster portrait (3:4) · 768×1024"',
+            '"Landscape / LinkedIn (16:9) · 1024×576"',
+            '"Landscape (3:2) · 960×640"', '"Standard square (512×512)"',
             "count not in (1, 2)", "value=1",
         ):
             with self.subTest(value=value):
                 self.assertIn(value, SOURCE)
 
     def test_rejects_two_large_square_images_on_free_gpu(self):
-        self.assertIn('count == 2 and aspect_ratio == "Large square (1024)"', SOURCE)
+        self.assertIn('count == 2 and aspect_ratio == "Social post square (1:1) · 1024×1024"', SOURCE)
         self.assertIn("Two 1024×1024 images may exceed the free GPU time limit", SOURCE)
+        self.assertIn("Social story / reel (9:16) · 576×1024", SOURCE)
+        self.assertIn("Poster / social media", SOURCE)
+        self.assertIn("do not generate words, letters, logos or watermarks", SOURCE)
 
     def test_gallery_has_download_and_fullscreen(self):
         self.assertIn("gr.Gallery(", SOURCE)
