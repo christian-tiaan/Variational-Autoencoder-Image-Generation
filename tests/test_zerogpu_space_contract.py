@@ -107,6 +107,8 @@ class ZeroGPUAppContractTests(unittest.TestCase):
                 self.assertIn(value, script)
         self.assertNotIn("hf_", script)
         self.assertIn("hf auth login", script)
+        self.assertIn('Join-Path (Join-Path $workRoot $HfUsername) $SpaceName', script)
+        self.assertIn('Split-Path -Parent $spaceDir', script)
 
 
     def test_deployment_guide_matches_one_command_script(self):
