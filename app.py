@@ -9,7 +9,32 @@ from diffusers import AutoPipelineForText2Image
 
 MODEL_ID = "stabilityai/sdxl-turbo"
 MAX_PROMPT_LENGTH = 500
-SUPPORTED_SIZES = {512: (512, 512), 768: (768, 768), 1024: (1024, 1024)}
+ASPECT_RATIOS = {
+    "Square (1:1)": (512, 512),
+    "Landscape (3:2)": (768, 512),
+    "Portrait (2:3)": (512, 768),
+    "Widescreen (16:9)": (768, 432),
+    "Tall (9:16)": (432, 768),
+    "Large square (1024)": (1024, 1024),
+}
+IMAGE_TYPES = {
+    "General image": "Create a coherent, visually compelling image.",
+    "Product photography": "commercial product photography, clean product presentation, controlled studio lighting, accurate materials, uncluttered background",
+    "Portrait / people": "well-composed human portrait, natural anatomy, expressive face, realistic hands, flattering lighting",
+    "Animals / wildlife": "detailed animal subject, natural anatomy, lifelike fur or feathers, natural environment",
+    "Food photography": "appetizing professional food photography, fresh textures, beautiful plating, natural food lighting",
+    "Landscape / nature": "immersive landscape photography, atmospheric depth, rich environmental detail",
+    "Architecture / interiors": "architectural visualization, accurate perspective, considered materials, balanced natural lighting",
+    "Vehicles / transport": "professional automotive photography, accurate vehicle proportions, dynamic composition",
+    "Fashion / apparel": "fashion editorial photography, detailed fabric texture, polished styling, professional composition",
+    "Logo / brand concept": "clean memorable brand mark concept, simple distinctive silhouette, balanced negative space, vector-like finish",
+    "Icon / sticker": "clear centered icon illustration, simple readable silhouette, crisp edges, minimal background",
+    "Poster / social media": "attention-grabbing editorial poster artwork, strong visual hierarchy, clear focal point, leave uncluttered space for later typography",
+    "Book cover / album art": "premium cover artwork, strong central concept, cinematic composition, leave room for title typography",
+    "Wallpaper / background": "high-quality seamless-feeling background artwork, balanced composition, no text, suitable as a digital wallpaper",
+    "Fantasy / concept art": "imaginative cinematic concept art, rich worldbuilding, intricate environment detail",
+    "Educational illustration": "clear explanatory illustration, organized visual elements, simple readable composition, no tiny text",
+}
 COLOR_PALETTES = {
     "Auto - varied colors": [
         "rich vivid complementary colors, balanced color harmony",
@@ -21,16 +46,23 @@ COLOR_PALETTES = {
     "Cool ocean": ["deep teal, turquoise, ocean blue and aqua palette"],
     "Nature green": ["fresh emerald, forest green and natural earth tones"],
     "Pastel": ["soft pastel pink, lavender, mint and baby blue palette"],
+    "Earth tones": ["muted clay, sand, terracotta, olive and warm brown palette"],
+    "Luxury": ["black, champagne gold and ivory luxury palette"],
+    "Monochrome": ["cohesive monochromatic shades with strong tonal contrast"],
     "Black and white": ["high contrast black and white monochrome"],
     "Custom color": [],
 }
 IMAGE_STYLES = {
-    "Photorealistic": "photorealistic, highly detailed, realistic lighting, professional photography",
-    "Digital art": "high quality digital art, detailed composition, polished artwork",
+    "Photorealistic": "photorealistic, realistic lighting, professional photography",
+    "Digital art": "polished digital illustration, detailed composition",
     "3D render": "high quality 3D render, detailed materials, studio lighting",
     "Watercolor": "watercolor painting, artistic paper texture, delicate brushwork",
     "Anime": "anime illustration, expressive details, polished anime artwork",
     "Minimalist": "minimalist composition, clean shapes, intentional negative space",
+    "Oil painting": "traditional oil painting, visible brushwork, rich layered pigments",
+    "Cinematic": "cinematic film still, dramatic lighting, atmospheric depth",
+    "Vector illustration": "crisp vector illustration, clean contours, simplified shapes",
+    "Pixel art": "precise pixel art, deliberate pixel clusters, retro game aesthetic",
 }
 
 # ZeroGPU requires the pipeline to be initialized at module scope.
@@ -45,12 +77,12 @@ pipe.to("cuda")
 @spaces.GPU(duration=60)
 def generate_images(
     prompt: str,
+    image_type: str,
     image_style: str,
     color_palette: str,
     custom_color: str,
     count: int,
-    steps: int,
-    resolution: int,
+    aspect_ratio: str,
     seed: int,
 ):
     prompt = (prompt or "").strip()
@@ -58,21 +90,21 @@ def generate_images(
         raise gr.Error("Enter a description of the image you want to create.")
     if len(prompt) > MAX_PROMPT_LENGTH:
         raise gr.Error(f"Keep prompts to {MAX_PROMPT_LENGTH} characters or fewer.")
+    if image_type not in IMAGE_TYPES:
+        raise gr.Error("Choose a supported image category.")
     if image_style not in IMAGE_STYLES:
         raise gr.Error("Choose a supported image style.")
     if color_palette not in COLOR_PALETTES:
         raise gr.Error("Choose a supported color palette.")
     if color_palette == "Custom color" and not (custom_color or "").strip():
         raise gr.Error("Enter a color name or hex value for the custom palette.")
-    if count not in (1, 2, 3):
-        raise gr.Error("Choose 1, 2, or 3 variations.")
-    if steps not in (1, 2, 3, 4):
-        raise gr.Error("Choose between 1 and 4 inference steps.")
-    if resolution not in SUPPORTED_SIZES:
-        raise gr.Error("Choose 512, 768, or 1024 pixels.")
+    if count not in (1, 2):
+        raise gr.Error("Choose 1 or 2 variations to stay within the free GPU time limit.")
+    if aspect_ratio not in ASPECT_RATIOS:
+        raise gr.Error("Choose a supported aspect ratio.")
 
     base_seed = random.randint(0, 2**31 - 1) if seed < 0 else int(seed)
-    width, height = SUPPORTED_SIZES[int(resolution)]
+    width, height = ASPECT_RATIOS[aspect_ratio]
     palette_options = COLOR_PALETTES[color_palette]
     generated = []
     used_seeds = []
@@ -86,25 +118,29 @@ def generate_images(
             color_description = palette_options[0]
 
         full_prompt = (
-            f"{prompt}. Style: {IMAGE_STYLES[image_style]}. "
-            f"Color direction: {color_description}."
+            f"{prompt}. Image category: {IMAGE_TYPES[image_type]}. "
+            f"Visual style: {IMAGE_STYLES[image_style]}. "
+            f"Color direction: {color_description}. "
+            "High quality composition, clear subject, coherent details."
         )
         actual_seed = (base_seed + index) % (2**31 - 1)
         generator = torch.Generator(device="cuda").manual_seed(actual_seed)
         result = pipe(
             prompt=full_prompt,
-            num_inference_steps=int(steps),
+            num_inference_steps=4,
             guidance_scale=0.0,
             width=width,
             height=height,
             generator=generator,
         )
-        generated.append((result.images[0], f"Variation {index + 1} · {color_description} · seed {actual_seed}"))
+        generated.append(
+            (result.images[0], f"{image_type} · {image_style} · {color_description} · seed {actual_seed}")
+        )
         used_seeds.append(str(actual_seed))
 
     status = (
         f"SDXL-Turbo · {len(generated)} image(s) · {width}×{height} · "
-        f"{steps} step(s) · seeds {', '.join(used_seeds)}"
+        f"{aspect_ratio} · seeds {', '.join(used_seeds)}"
     )
     return generated, status
 
@@ -113,23 +149,28 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
     gr.Markdown(
         """
         # Synvoraith Text-to-Image
-        Describe what you need, choose an image style and colors, then generate multiple variations.
-        Download each result at its original resolution.
+        Create images from everyday topics and detailed briefs. Choose a use case, art style,
+        color palette and shape. Download results at their generated resolution.
         """
     )
     with gr.Row():
         with gr.Column(scale=1):
             prompt = gr.Textbox(
                 label="What image do you need?",
-                placeholder="Example: a modern electric car driving through a futuristic city at sunset",
+                placeholder="Example: premium glass perfume bottle on a warm sandstone pedestal, luxury studio product photography",
                 lines=4,
                 max_lines=6,
                 max_length=MAX_PROMPT_LENGTH,
             )
+            image_type = gr.Dropdown(
+                choices=list(IMAGE_TYPES),
+                value="General image",
+                label="Image category / use case",
+            )
             image_style = gr.Dropdown(
                 choices=list(IMAGE_STYLES),
                 value="Photorealistic",
-                label="Image style",
+                label="Visual style",
             )
             color_palette = gr.Dropdown(
                 choices=list(COLOR_PALETTES),
@@ -140,23 +181,18 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
                 label="Custom color (name or hex)",
                 placeholder="Example: emerald green and gold, or #0F766E",
             )
-            count = gr.Radio(choices=[1, 2, 3], value=3, label="Number of variations")
-            resolution = gr.Radio(
-                choices=[512, 768, 1024],
-                value=1024,
-                label="Image resolution (square)",
+            count = gr.Radio(choices=[1, 2], value=1, label="Number of variations")
+            aspect_ratio = gr.Dropdown(
+                choices=list(ASPECT_RATIOS),
+                value="Square (1:1)",
+                label="Image shape / resolution",
             )
-            steps = gr.Radio(
-                choices=[1, 2, 3, 4],
-                value=4,
-                label="Quality steps (4 recommended)",
-            )
-            seed = gr.Number(value=-1, precision=0, label="Seed (-1 for different random results)")
-            generate = gr.Button("Generate images", variant="primary")
+            seed = gr.Number(value=-1, precision=0, label="Seed (-1 for random results)")
+            generate = gr.Button("Generate image", variant="primary")
             status = gr.Textbox(label="Generation details", interactive=False)
         with gr.Column(scale=1):
             output = gr.Gallery(
-                label="Generated image variations",
+                label="Generated image",
                 columns=1,
                 height=900,
                 object_fit="contain",
@@ -166,18 +202,21 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
 
     generate.click(
         fn=generate_images,
-        inputs=[prompt, image_style, color_palette, custom_color, count, steps, resolution, seed],
+        inputs=[prompt, image_type, image_style, color_palette, custom_color, count, aspect_ratio, seed],
         outputs=[output, status],
     )
     gr.Markdown(
         """
         **Powered by Stability AI.** Model: [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-turbo).
-        This uses a pretrained text-to-image model with prompt-based style and color guidance; it does
-        not fine-tune model weights on every user request. The model card recommends 512×512 for
-        baseline quality; 768×768 and 1024×1024 create larger files but may reduce image quality.
-        Free ZeroGPU usage is shared and quota-limited, and generating multiple images takes longer.
+        This app uses a pretrained model with prompt-based category, style and color guidance; it does
+        not fine-tune model weights on each request. It supports product, portrait, animal, food,
+        landscape, architecture, vehicle, fashion, logo-concept, icon, poster-art, cover-art,
+        wallpaper, fantasy and educational illustration workflows. Image models can still make
+        mistakes in fine details, hands, logos and written text; add final typography in a design tool.
+        The 512-pixel base options are the recommended starting point. Larger square output may take
+        longer and does not guarantee more detail. Free ZeroGPU usage is shared and quota-limited.
         """
     )
 
 if __name__ == "__main__":
-    demo.queue(max_size=8).launch()
+    demo.queue(max_size=4).launch()
