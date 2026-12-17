@@ -83,7 +83,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
             "--flavor zero-a10g",
             "--private",
             "hf spaces wait",
-            "git push",
+            "git -C $spaceDir push",
             "app.py",
             "requirements.txt",
             "README.md",
