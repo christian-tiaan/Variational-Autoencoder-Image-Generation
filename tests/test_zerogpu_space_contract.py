@@ -41,7 +41,11 @@ class ZeroGPUAppContractTests(unittest.TestCase):
             '"Social story / reel (9:16) · 576×1024"',
             '"Poster portrait (3:4) · 768×1024"',
             '"Landscape / LinkedIn (16:9) · 1024×576"',
-            '"Landscape (3:2) · 960×640"', '"Standard square (512×512)"',
+            '"Landscape (3:2) · 960×640"',
+            '"Social landscape (1.91:1) · 1024×536"',
+            '"Pinterest pin (2:3) · 688×1024"',
+            '"A4-style poster (approx. 1:1.414) · 720×1024"',
+            '"Standard square (512×512)"',
             "count not in (1, 2)", "value=1",
         ):
             with self.subTest(value=value):
