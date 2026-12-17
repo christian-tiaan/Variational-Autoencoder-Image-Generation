@@ -43,6 +43,12 @@ if ($LASTEXITCODE -ne 0) {
     throw "Space creation failed. Check account ZeroGPU eligibility and Hugging Face CLI output."
 }
 
+Write-Host "Enforcing ZeroGPU hardware, including for an existing Space..."
+hf spaces settings $spaceId --hardware zero-a10g
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not set ZeroGPU hardware. Open the Space Settings → Hardware page and select ZeroGPU, then rerun this script."
+}
+
 if (Test-Path (Join-Path $spaceDir ".git")) {
     Write-Host "Updating existing local Space clone..."
     git -C $spaceDir pull --ff-only
