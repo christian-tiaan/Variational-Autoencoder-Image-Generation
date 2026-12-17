@@ -20,7 +20,6 @@ jobs:
         run: |
           python - <<'PY'
           import time
-          import urllib.error
           import urllib.request
 
           base = "https://synvoraith-unified-autoencoder-api.onrender.com"
@@ -77,7 +76,7 @@ jobs:
               image = response.read()
               if response.status != 200:
                   raise SystemExit(f"Generation returned HTTP {response.status}")
-              if "image/png" not in content_type or not image.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+              if "image/png" not in content_type or not image.startswith(bytes.fromhex("89504e470d0a1a0a")):
                   raise SystemExit(f"Invalid generated image: content-type={content_type}, bytes={len(image)}")
               with open("live-generated-samples.png", "wb") as output:
                   output.write(image)
