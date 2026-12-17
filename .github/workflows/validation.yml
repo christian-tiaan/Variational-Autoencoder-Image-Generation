@@ -29,7 +29,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu torch==2.5.1+cpu torchvision==0.20.1+cpu
-          python -m pip install pytest numpy matplotlib
+          python -m pip install pytest numpy matplotlib fastapi pillow python-multipart httpx
 
       - name: Compile all Python source
         run: python -m compileall -q .
