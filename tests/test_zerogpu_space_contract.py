@@ -51,6 +51,36 @@ class ZeroGPUAppContractTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertIn(value, SOURCE)
 
+    def test_output_dimensions_are_model_compatible_and_reach_pipeline(self):
+        assignment = next(
+            node for node in TREE.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "ASPECT_RATIOS"
+                    for target in node.targets)
+        )
+        dimensions = ast.literal_eval(assignment.value)
+        self.assertGreaterEqual(len(dimensions), 1)
+        for label, (width, height) in dimensions.items():
+            with self.subTest(format=label):
+                self.assertGreaterEqual(width, 512)
+                self.assertGreaterEqual(height, 512)
+                self.assertLessEqual(width, 1024)
+                self.assertLessEqual(height, 1024)
+                self.assertEqual(width % 8, 0)
+                self.assertEqual(height % 8, 0)
+
+        pipeline_calls = [
+            node for node in ast.walk(TREE)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "pipe"
+        ]
+        self.assertTrue(pipeline_calls)
+        self.assertTrue(any(
+            {"width", "height"}.issubset({keyword.arg for keyword in call.keywords})
+            for call in pipeline_calls
+        ))
+
     def test_default_output_format_matches_a_supported_choice(self):
         self.assertIn('value="Social post square (1:1) · 1024×1024"', SOURCE)
         self.assertIn('"Social post square (1:1) · 1024×1024": (1024, 1024)', SOURCE)
