@@ -1,0 +1,81 @@
+name: Train and publish Fashion-MNIST model
+
+on:
+  workflow_dispatch:
+    inputs:
+      epochs:
+        description: "Training epochs (CPU)"
+        required: true
+        default: "5"
+        type: choice
+        options:
+          - "3"
+          - "5"
+          - "10"
+      seed:
+        description: "Reproducible training seed"
+        required: true
+        default: "42"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install CPU-only training dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1+cpu torchvision==0.20.1+cpu
+          python -m pip install numpy matplotlib
+
+      - name: Train Fashion-MNIST unified VAE
+        run: |
+          python unified_autoencoder.py --dataset fashion --epochs "${{ inputs.epochs }}" --seed "${{ inputs.seed }}" --cpu --output-dir outputs
+
+      - name: Verify checkpoint metadata
+        run: |
+          python - <<'PY'
+          import torch
+          from pathlib import Path
+
+          path = Path("outputs/variational_denoising_autoencoder.pth")
+          if not path.is_file() or path.stat().st_size == 0:
+              raise SystemExit("Training did not produce a checkpoint")
+          payload = torch.load(path, map_location="cpu", weights_only=True)
+          required = {"model_state_dict", "latent_dim", "dataset", "beta", "noise_sigma"}
+          missing = required.difference(payload)
+          if missing:
+              raise SystemExit(f"Checkpoint missing metadata: {sorted(missing)}")
+          if payload["dataset"] != "fashion":
+              raise SystemExit("Expected a Fashion-MNIST checkpoint")
+          print(f"Verified checkpoint: {path.stat().st_size} bytes; best epoch={payload.get('best_epoch')}")
+          PY
+
+      - name: Publish trained checkpoint
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: fashion-mnist-model
+          name: Fashion-MNIST trained model
+          body: |
+            CPU-trained checkpoint from the unified variational denoising autoencoder.
+            Training configuration and validation/test metrics are embedded in the checkpoint and workflow logs.
+          files: |
+            outputs/variational_denoising_autoencoder.pth
+            outputs/training_history.csv
+            outputs/generated_samples.png
+            outputs/denoising_preview.png
+          overwrite_files: true
+          make_latest: false
