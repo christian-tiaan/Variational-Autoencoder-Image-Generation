@@ -127,6 +127,24 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("show_download_button=True", SOURCE)
         self.assertIn("show_fullscreen_button=True", SOURCE)
 
+    def test_generation_event_serializes_access_to_shared_pipeline(self):
+        click_calls = [
+            node for node in ast.walk(TREE)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "click"
+        ]
+        generation_event = next(
+            call for call in click_calls
+            if any(keyword.arg == "fn" and isinstance(keyword.value, ast.Name)
+                   and keyword.value.id == "generate_images" for keyword in call.keywords)
+        )
+        concurrency_limit = next(
+            keyword.value for keyword in generation_event.keywords
+            if keyword.arg == "concurrency_limit"
+        )
+        self.assertEqual(ast.literal_eval(concurrency_limit), 1)
+
     def test_generation_is_zero_gpu_decorated_with_bounded_duration(self):
         functions = [node for node in TREE.body if isinstance(node, ast.FunctionDef)]
         target = next(node for node in functions if node.name == "generate_images")
