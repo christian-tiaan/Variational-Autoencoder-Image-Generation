@@ -1,7 +1,6 @@
 """Small FastAPI inference service for the unified autoencoder.
 
-The service remains useful before training: /health and /model/status work,
-while inference routes return HTTP 503 until a compatible checkpoint exists.
+The service downloads and verifies the published Fashion-MNIST checkpoint, loads it on CPU, and exposes health and model readiness.
 """
 from __future__ import annotations
 
@@ -126,13 +125,21 @@ def health():
 @app.get("/model/status")
 def model_status():
     available = ensure_checkpoint()
+    if available and _model is None:
+        try:
+            load_model()
+        except HTTPException:
+            pass
+    loaded = _model is not None
     return {
         "available": available,
-        "loaded": _model is not None,
+        "loaded": loaded,
         "checkpoint_configured": True,
         "checkpoint_path_exists": CHECKPOINT.is_file(),
         "message": (
-            "Published Fashion-MNIST checkpoint is present; first inference will validate compatibility."
+            "Fashion-MNIST checkpoint downloaded, checksum verified, and model loaded on CPU."
+            if loaded
+            else "Checkpoint is present but model loading has not succeeded."
             if available
             else "API is online, but the published checkpoint could not be downloaded."
         ),
