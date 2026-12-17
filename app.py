@@ -10,6 +10,7 @@ from diffusers import AutoPipelineForText2Image
 
 MODEL_ID = "stabilityai/sdxl-turbo"
 MAX_PROMPT_LENGTH = 500
+MAX_CUSTOM_COLOR_LENGTH = 80
 ASPECT_RATIOS = {
     "Square (1:1)": (512, 512),
     "Landscape (3:2)": (768, 512),
@@ -104,8 +105,12 @@ def generate_images(
         raise gr.Error("Choose a supported image style.")
     if color_palette not in COLOR_PALETTES:
         raise gr.Error("Choose a supported color palette.")
-    if color_palette == "Custom color" and not (custom_color or "").strip():
-        raise gr.Error("Enter a color name or hex value for the custom palette.")
+    if color_palette == "Custom color":
+        custom_color = (custom_color or "").strip()
+        if not custom_color:
+            raise gr.Error("Enter a color name or hex value for the custom palette.")
+        if len(custom_color) > MAX_CUSTOM_COLOR_LENGTH:
+            raise gr.Error(f"Keep custom color descriptions to {MAX_CUSTOM_COLOR_LENGTH} characters or fewer.")
     if count not in (1, 2):
         raise gr.Error("Choose 1 or 2 variations to stay within the free GPU time limit.")
     if aspect_ratio not in ASPECT_RATIOS:
@@ -215,6 +220,7 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
             custom_color = gr.Textbox(
                 label="Custom color (name or hex)",
                 placeholder="Example: emerald green and gold, or #0F766E",
+                max_length=MAX_CUSTOM_COLOR_LENGTH,
             )
             count = gr.Radio(choices=[1, 2], value=1, label="Number of variations")
             aspect_ratio = gr.Dropdown(
