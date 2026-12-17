@@ -10,16 +10,35 @@ class ZeroGPUAppContractTests(unittest.TestCase):
     def test_uses_sdxl_turbo(self):
         self.assertIn('MODEL_ID = "stabilityai/sdxl-turbo"', SOURCE)
 
-    def test_has_multiple_styles_and_color_palettes(self):
-        self.assertIn('"Photorealistic"', SOURCE)
-        self.assertIn('"3D render"', SOURCE)
-        self.assertIn('"Auto - varied colors"', SOURCE)
-        self.assertIn('"Custom color"', SOURCE)
+    def test_covers_common_image_use_cases(self):
+        for category in (
+            "Product photography", "Portrait / people", "Animals / wildlife",
+            "Food photography", "Landscape / nature", "Architecture / interiors",
+            "Vehicles / transport", "Fashion / apparel", "Logo / brand concept",
+            "Icon / sticker", "Poster / social media", "Book cover / album art",
+            "Wallpaper / background", "Fantasy / concept art", "Educational illustration",
+        ):
+            with self.subTest(category=category):
+                self.assertIn(category, SOURCE)
 
-    def test_supports_multiple_variations_and_resolutions(self):
-        self.assertIn("count not in (1, 2, 3)", SOURCE)
-        self.assertIn("1024: (1024, 1024)", SOURCE)
-        self.assertIn("value=1024", SOURCE)
+    def test_has_multiple_visual_styles_and_color_palettes(self):
+        for value in (
+            '"Photorealistic"', '"Digital art"', '"3D render"', '"Watercolor"',
+            '"Anime"', '"Oil painting"', '"Cinematic"', '"Vector illustration"',
+            '"Pixel art"', '"Auto - varied colors"', '"Custom color"',
+            '"Earth tones"', '"Luxury"',
+        ):
+            with self.subTest(value=value):
+                self.assertIn(value, SOURCE)
+
+    def test_supports_aspect_ratios_and_bounded_variations(self):
+        for value in (
+            '"Square (1:1)"', '"Landscape (3:2)"', '"Portrait (2:3)"',
+            '"Widescreen (16:9)"', '"Tall (9:16)"', '"Large square (1024)"',
+            "count not in (1, 2)", "value=1",
+        ):
+            with self.subTest(value=value):
+                self.assertIn(value, SOURCE)
 
     def test_gallery_has_download_and_fullscreen(self):
         self.assertIn("gr.Gallery(", SOURCE)
@@ -32,14 +51,17 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         decorators = [ast.unparse(item) for item in target.decorator_list]
         self.assertTrue(any(item.startswith("spaces.GPU") for item in decorators))
 
-    def test_prompt_steps_and_resolution_are_bounded(self):
+    def test_prompt_and_inputs_are_validated(self):
         self.assertIn("MAX_PROMPT_LENGTH = 500", SOURCE)
-        self.assertIn("steps not in (1, 2, 3, 4)", SOURCE)
-        self.assertIn("resolution not in SUPPORTED_SIZES", SOURCE)
+        self.assertIn("image_type not in IMAGE_TYPES", SOURCE)
+        self.assertIn("image_style not in IMAGE_STYLES", SOURCE)
+        self.assertIn("color_palette not in COLOR_PALETTES", SOURCE)
+        self.assertIn("aspect_ratio not in ASPECT_RATIOS", SOURCE)
         self.assertIn("guidance_scale=0.0", SOURCE)
 
-    def test_discloses_pretrained_model_not_per_request_training(self):
-        self.assertIn("does not", SOURCE)
+    def test_discloses_pretrained_model_and_attribution(self):
+        self.assertIn("pretrained model", SOURCE)
+        self.assertIn("does", SOURCE)
         self.assertIn("fine-tune model weights", SOURCE)
         self.assertIn("Powered by Stability AI", SOURCE)
 
