@@ -50,7 +50,8 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
     gr.Markdown(
         """
         # Synvoraith Text-to-Image
-        Describe a scene, object, character, or idea. Choose a larger output size when needed.
+        Describe a scene, object, character, or idea. The default output is 1024×1024.
+        Use the image download control to save the generated PNG at its original resolution.
         """
     )
     with gr.Row():
@@ -64,7 +65,7 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
             )
             resolution = gr.Radio(
                 choices=[512, 768, 1024],
-                value=768,
+                value=1024,
                 label="Image resolution (square)",
             )
             steps = gr.Radio(
@@ -80,7 +81,13 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
             generate = gr.Button("Generate image", variant="primary")
             status = gr.Textbox(label="Generation details", interactive=False)
         with gr.Column(scale=1):
-            output = gr.Image(label="Generated image", type="pil", height=768)
+            output = gr.Image(
+                label="Generated image",
+                type="pil",
+                height=900,
+                show_download_button=True,
+                show_fullscreen_button=True,
+            )
 
     generate.click(
         fn=generate_image,
@@ -90,9 +97,10 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
     gr.Markdown(
         """
         **Powered by Stability AI.** Model: [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-turbo).
-        512×512 is the model's recommended size for best quality; 768×768 and 1024×1024
-        create larger files but may show quality degradation. Free ZeroGPU usage is shared
-        and quota-limited; queues or temporary unavailability may occur.
+        The output file is 1024×1024 by default. Larger dimensions increase pixel count but do not
+        guarantee more fine detail; SDXL-Turbo's model card recommends 512×512 for its baseline
+        quality. Free ZeroGPU usage is shared and quota-limited; queues or temporary unavailability
+        may occur.
         """
     )
 
