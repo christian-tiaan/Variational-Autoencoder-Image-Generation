@@ -31,7 +31,7 @@ A general-purpose topic-to-image app powered by Stability AI SDXL-Turbo on Huggi
 - Fantasy and cinematic concept art
 - Educational illustrations
 
-These are prompt presets, not separate models. Results depend on the prompt and the pretrained model; exact brand marks, fine typography, small text and precise product details may need manual correction.
+These are prompt presets, not separate models. Results depend on the prompt and the pretrained model; exact brand marks, fine typography, small text, scientific accuracy, maps and precise product details may need manual correction. This is a text-to-image generator; it does not yet edit or transform uploaded reference images.
 
 ## User controls
 
