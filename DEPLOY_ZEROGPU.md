@@ -8,20 +8,29 @@ This guide deploys the general-purpose SDXL-Turbo generator as a separate Gradio
 - The Space must use the **Gradio** SDK and **ZeroGPU** hardware. A normal CPU Space will not run this CUDA image-generation pipeline.
 - Do not paste an access token into this repository, a public issue, or a chat. Use the Hugging Face CLI's browser/device login.
 
-## Option A — create the Space with the Hugging Face CLI (Windows PowerShell)
+## Option A — one-command deployment (Windows PowerShell)
 
-Install or update the CLI:
+This is the easiest route. It installs/updates the CLI, performs browser-based login, creates a private Gradio ZeroGPU Space, uploads the app files, pushes them, and waits for the build.
+
+First install the current CLI:
 
 ```powershell
 py -m pip install -U huggingface_hub
 hf auth login
 ```
 
-Create a private Space first (replace YOUR_HF_USERNAME):
+Download the deployment script from this branch and run it (replace YOUR_HF_USERNAME):
 
 ```powershell
-hf repos create YOUR_HF_USERNAME/synvoraith-text-to-image --type space --space-sdk gradio --flavor zero-a10g --private --exist-ok
+New-Item -ItemType Directory -Force .\\scripts | Out-Null
+Invoke-WebRequest "https://raw.githubusercontent.com/christian-tiaan/Variational-Autoencoder-Image-Generation/huggingface-zero-gpu-space/scripts/deploy-huggingface-space.ps1" -OutFile ".\\scripts\\deploy-huggingface-space.ps1"
+Set-ExecutionPolicy -Scope Process Bypass
+.\\scripts\\deploy-huggingface-space.ps1 -HfUsername "YOUR_HF_USERNAME"
 ```
+
+The script defaults to a **private** Space named `synvoraith-text-to-image`. To intentionally make it public, add `-Public`. It never asks you to paste a token into the script or repository; authentication stays in the Hugging Face CLI.
+
+If the script stops at account eligibility, check the current ZeroGPU eligibility shown by Hugging Face. A free Gradio CPU Space is not a substitute for ZeroGPU and may require a paid subscription. The script uses the current CLI's `zero-a10g` hardware flavor for ZeroGPU. See the official [CLI reference](https://huggingface.co/docs/huggingface_hub/main/en/package_reference/cli) for current options.
 
 Clone the new Space repository:
 
