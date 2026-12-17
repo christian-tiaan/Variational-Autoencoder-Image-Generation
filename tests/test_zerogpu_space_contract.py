@@ -114,7 +114,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         option_a = guide.split("## Option A", 1)[1].split("## Option B", 1)[0]
         self.assertIn("hf spaces zero-gpu quota", option_a)
         self.assertIn("deploy-huggingface-space.ps1", option_a)
-        self.assertIn("does **not** need to clone or upload", option_a)
+        self.assertIn("do **not** need to clone or upload", option_a)
         self.assertIn("private", option_a.lower())
         self.assertIn("Do not paste an access token", guide)
         self.assertIn("Build and Runtime logs", option_a)
