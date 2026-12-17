@@ -82,7 +82,15 @@ Write-Host "Upload complete: $spaceUrl"
 Write-Host "Waiting for the Space build to settle (up to 20 minutes)..."
 hf spaces wait $spaceId --timeout 20m
 if ($LASTEXITCODE -ne 0) {
-    throw "Deployment was uploaded, but the Space did not reach RUNNING. Inspect Build/Runtime logs at $spaceUrl before retrying."
+    Write-Warning "Deployment was uploaded, but the Space did not reach RUNNING."
+    Write-Host ""
+    Write-Host "===== Hugging Face build logs ====="
+    hf spaces logs $spaceId --build
+    Write-Host ""
+    Write-Host "===== Hugging Face runtime logs (last 100 lines) ====="
+    hf spaces logs $spaceId --tail 100
+    Write-Host ""
+    throw "Deployment failed. Review the logs above or open $spaceUrl, fix the reported issue, and rerun this script."
 } else {
     Write-Host "Space reports RUNNING. Open $spaceUrl and test with one 512x512 image."
 }
