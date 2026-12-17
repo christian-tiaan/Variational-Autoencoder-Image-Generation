@@ -127,22 +127,28 @@ def ensure_class_checkpoint() -> bool:
     import urllib.request
     try:
         CLASS_CHECKPOINT.parent.mkdir(parents=True, exist_ok=True)
-        temporary = CLASS_CHECKPOINT.with_suffix(CLASS_CHECKPOINT.suffix + ".download")
-        request = urllib.request.Request(CLASS_CHECKPOINT_URL, headers={"User-Agent": "Synvoraith-Unified-Autoencoder/1.0"})
-        with urllib.request.urlopen(request, timeout=30) as response, temporary.open("wb") as target:
-            while True:
-                chunk = response.read(1024 * 1024)
-                if not chunk:
-                    break
-                target.write(chunk)
+        import tempfile
+        with tempfile.NamedTemporaryFile(
+            prefix=CLASS_CHECKPOINT.name + ".", suffix=".download",
+            dir=CLASS_CHECKPOINT.parent, delete=False
+        ) as target:
+            temporary = Path(target.name)
+            request = urllib.request.Request(CLASS_CHECKPOINT_URL, headers={"User-Agent": "Synvoraith-Unified-Autoencoder/1.0"})
+            with urllib.request.urlopen(request, timeout=30) as response:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    target.write(chunk)
         digest = hashlib.sha256(temporary.read_bytes()).hexdigest()
         if digest != CLASS_CHECKPOINT_SHA256:
-            temporary.unlink(missing_ok=True)
             raise ValueError("Class-conditional checkpoint SHA-256 mismatch.")
         temporary.replace(CLASS_CHECKPOINT)
         _class_checkpoint_error = None
         return True
     except Exception as exc:
+        if "temporary" in locals():
+            temporary.unlink(missing_ok=True)
         _class_checkpoint_error = f"{type(exc).__name__}: {exc}"
         return False
 
@@ -217,22 +223,28 @@ def ensure_checkpoint() -> bool:
 
     try:
         CHECKPOINT.parent.mkdir(parents=True, exist_ok=True)
-        temporary = CHECKPOINT.with_suffix(CHECKPOINT.suffix + ".download")
-        request = urllib.request.Request(CHECKPOINT_URL, headers={"User-Agent": "Synvoraith-Unified-Autoencoder/1.0"})
-        with urllib.request.urlopen(request, timeout=30) as response, temporary.open("wb") as target:
-            while True:
-                chunk = response.read(1024 * 1024)
-                if not chunk:
-                    break
-                target.write(chunk)
+        import tempfile
+        with tempfile.NamedTemporaryFile(
+            prefix=CHECKPOINT.name + ".", suffix=".download",
+            dir=CHECKPOINT.parent, delete=False
+        ) as target:
+            temporary = Path(target.name)
+            request = urllib.request.Request(CHECKPOINT_URL, headers={"User-Agent": "Synvoraith-Unified-Autoencoder/1.0"})
+            with urllib.request.urlopen(request, timeout=30) as response:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    target.write(chunk)
         digest = hashlib.sha256(temporary.read_bytes()).hexdigest()
         if digest != CHECKPOINT_SHA256:
-            temporary.unlink(missing_ok=True)
             raise ValueError("Downloaded checkpoint SHA-256 did not match the published release asset.")
         temporary.replace(CHECKPOINT)
         _checkpoint_error = None
         return True
     except Exception as exc:
+        if "temporary" in locals():
+            temporary.unlink(missing_ok=True)
         _checkpoint_error = f"{type(exc).__name__}: {exc}"
         return False
 
