@@ -31,7 +31,7 @@ The training objective is the negative ELBO with a denoising target:
 
 `BCE(reconstruction, clean_image) + beta * KL(q(z|noisy_image) || N(0,I))`
 
-This combines the denoising reconstruction target with the VAE latent regularization. The unified model has not been trained or benchmarked in this repository yet; the published result images below are retained from the two original, separately trained experiments and are not results of this new combined model.
+This combines the denoising reconstruction target with the VAE latent regularization. The unified model has now been trained on Fashion-MNIST and its checkpoint is published in the `fashion-mnist-model` GitHub release. The five-epoch CPU training workflow completed and the checkpoint is used by the live FastAPI inference service. The repository's original comparison figures remain reference outputs from the source experiments; they are not claimed as results of the unified model. Controlled comparisons and broader benchmark studies remain separate experiments and should be run before making performance claims.
 
 ## Repository contents
 
