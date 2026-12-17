@@ -10,53 +10,30 @@ This guide deploys the general-purpose SDXL-Turbo generator as a separate Gradio
 
 ## Option A — one-command deployment (Windows PowerShell)
 
-This is the easiest route. It installs/updates the CLI, performs browser-based login, creates a private Gradio ZeroGPU Space, uploads the app files, pushes them, and waits for the build.
+This script performs the complete deployment: it checks your login, creates or reuses a private Gradio ZeroGPU Space, clones the Space repository, copies the current app files, commits and pushes them, then waits for the Space build. You do **not** need to clone or upload the files again after it finishes.
 
-First install the current CLI:
+Install/update the CLI and sign in:
 
 ```powershell
 py -m pip install -U huggingface_hub
 hf auth login
-# Check your current ZeroGPU quota / eligibility
 hf spaces zero-gpu quota
 ```
 
-Download the deployment script from this branch and run it (replace YOUR_HF_USERNAME):
+Download and run the deployment script (replace YOUR_HF_USERNAME):
 
 ```powershell
-New-Item -ItemType Directory -Force .\\scripts | Out-Null
-Invoke-WebRequest "https://raw.githubusercontent.com/christian-tiaan/Variational-Autoencoder-Image-Generation/huggingface-zero-gpu-space/scripts/deploy-huggingface-space.ps1" -OutFile ".\\scripts\\deploy-huggingface-space.ps1"
+New-Item -ItemType Directory -Force .\scripts | Out-Null
+Invoke-WebRequest "https://raw.githubusercontent.com/christian-tiaan/Variational-Autoencoder-Image-Generation/huggingface-zero-gpu-space/scripts/deploy-huggingface-space.ps1" -OutFile ".\scripts\deploy-huggingface-space.ps1"
 Set-ExecutionPolicy -Scope Process Bypass
-.\\scripts\\deploy-huggingface-space.ps1 -HfUsername "YOUR_HF_USERNAME"
+.\scripts\deploy-huggingface-space.ps1 -HfUsername "YOUR_HF_USERNAME"
 ```
 
-The script defaults to a **private** Space named `synvoraith-text-to-image`. To intentionally make it public, add `-Public`. It never asks you to paste a token into the script or repository; authentication stays in the Hugging Face CLI.
+The script defaults to a **private** Space named `synvoraith-text-to-image`. To intentionally make it public, add `-Public`. To use another Space name, pass `-SpaceName "your-space-name"`. Authentication remains in the Hugging Face CLI; never paste an access token into this repository or chat.
 
-If the script stops at account eligibility, check the current ZeroGPU eligibility shown by Hugging Face. A free Gradio CPU Space is not a substitute for ZeroGPU and may require a paid subscription. The script uses the current CLI's `zero-a10g` hardware flavor for ZeroGPU. See the official [CLI reference](https://huggingface.co/docs/huggingface_hub/main/en/package_reference/cli) for current options.
+If creation fails, read the CLI error and check your account's current ZeroGPU eligibility and quota. The script uses the `zero-a10g` hardware flavor. A CPU Space is not a substitute for ZeroGPU.
 
-Clone the new Space repository:
-
-```powershell
-git clone https://huggingface.co/spaces/YOUR_HF_USERNAME/synvoraith-text-to-image
-cd synvoraith-text-to-image
-```
-
-Copy the three required app files from this GitHub branch into the Space repository root. Replace YOUR_GITHUB_USERNAME only if the repository owner changes:
-
-```powershell
-$base = "https://raw.githubusercontent.com/christian-tiaan/Variational-Autoencoder-Image-Generation/huggingface-zero-gpu-space"
-Invoke-WebRequest "$base/app.py" -OutFile "app.py"
-Invoke-WebRequest "$base/requirements.txt" -OutFile "requirements.txt"
-Invoke-WebRequest "$base/README.md" -OutFile "README.md"
-```
-
-Commit and push:
-
-```powershell
-git add app.py requirements.txt README.md
-git commit -m "Deploy Synvoraith text-to-image app"
-git push
-```
+When the script finishes, open the Space URL it prints. If it reports that the Space did not reach RUNNING, inspect its Build and Runtime logs before changing dependencies.
 
 ## Option B — browser-only upload
 
