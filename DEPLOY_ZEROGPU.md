@@ -31,7 +31,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 The script defaults to a **private** Space named `synvoraith-text-to-image`. To intentionally make it public, add `-Public`. To use another Space name, pass `-SpaceName "your-space-name"`. Authentication remains in the Hugging Face CLI; never paste an access token into this repository or chat.
 
-If creation fails, read the CLI error and check your account's current ZeroGPU eligibility and quota. The script uses the `zero-a10g` hardware flavor. A CPU Space is not a substitute for ZeroGPU.
+If creation fails, read the CLI error and check your account's current ZeroGPU eligibility and quota. The script uses the `zero-a10g` hardware flavor and applies it again through the Space settings command so an existing CPU-backed Space is not accidentally reused without the required GPU hardware. Hugging Face documents `hf spaces settings SPACE_ID --hardware zero-a10g`; a CPU Space is not a substitute for ZeroGPU.
 
 When the script finishes, open the Space URL it prints. If it reports that the Space did not reach RUNNING, inspect its Build and Runtime logs before changing dependencies.
 
