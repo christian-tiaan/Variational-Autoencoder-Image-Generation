@@ -17,6 +17,8 @@ First install the current CLI:
 ```powershell
 py -m pip install -U huggingface_hub
 hf auth login
+# Check your current ZeroGPU quota / eligibility
+hf spaces zero-gpu quota
 ```
 
 Download the deployment script from this branch and run it (replace YOUR_HF_USERNAME):
