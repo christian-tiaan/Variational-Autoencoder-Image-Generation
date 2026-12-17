@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+# Import ZeroGPU before PyTorch or libraries that may touch CUDA.
+import spaces
+
 import math
 import random
 
 import gradio as gr
-import spaces
 import torch
 from diffusers import AutoPipelineForText2Image
 
