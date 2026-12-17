@@ -71,7 +71,10 @@ _class_model: Any = None
 _class_checkpoint_error: str | None = None
 
 
-from prompt_categories import resolve_prompt
+try:
+    from .prompt_categories import resolve_prompt
+except ImportError:  # Support running the API as a top-level module on Render.
+    from prompt_categories import resolve_prompt
 
 
 @app.post("/generate/prompt")
