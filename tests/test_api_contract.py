@@ -52,3 +52,24 @@ def test_denoise_rejects_images_over_twenty_megapixels():
         files={"file": ("oversized-dimensions.png", payload.getvalue(), "image/png")},
     )
     assert response.status_code == 413
+
+def test_denoise_rejects_declared_image_type_that_does_not_match_content():
+    from io import BytesIO
+    from PIL import Image
+
+    payload = BytesIO()
+    Image.new("RGB", (8, 8), color="white").save(payload, format="JPEG")
+    response = client.post(
+        "/denoise",
+        files={"file": ("mismatched.png", payload.getvalue(), "image/png")},
+    )
+    assert response.status_code == 415
+
+
+def test_denoise_rejects_corrupt_image_payload():
+    response = client.post(
+        "/denoise",
+        files={"file": ("corrupt.png", b"not really a png", "image/png")},
+    )
+    assert response.status_code == 400
+
