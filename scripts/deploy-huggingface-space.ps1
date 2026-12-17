@@ -59,10 +59,12 @@ if (Test-Path (Join-Path $spaceDir ".git")) {
     if ($LASTEXITCODE -ne 0) { throw "Could not clone the Hugging Face Space." }
 }
 
-foreach ($file in @("app.py", "requirements.txt", "README.md")) {
+foreach ($file in @("app.py", "requirements.txt")) {
     Write-Host "Downloading $file..."
     Invoke-WebRequest -Uri "$sourceBase/$file" -OutFile (Join-Path $spaceDir $file)
 }
+Write-Host "Downloading Space-specific README..."
+Invoke-WebRequest -Uri "$sourceBase/space/README.md" -OutFile (Join-Path $spaceDir "README.md")
 
 git -C $spaceDir add app.py requirements.txt README.md
 git -C $spaceDir diff --cached --quiet
