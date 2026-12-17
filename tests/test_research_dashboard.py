@@ -8,7 +8,8 @@ def test_missing_artifacts_are_reported_without_fabricated_metrics(tmp_path):
     html_path, md_path = build_dashboard(tmp_path, tmp_path / "dashboard")
     assert "Not available" in html_path.read_text(encoding="utf-8")
     assert "Not available" in md_path.read_text(encoding="utf-8")
-    assert "0 of 8" in html_path.read_text(encoding="utf-8")
+    expected_count = len(sections)
+    assert f"0 of {expected_count} result tables" in html_path.read_text(encoding="utf-8")
 
 def test_csv_values_are_html_escaped(tmp_path):
     folder = tmp_path / "comparison"
