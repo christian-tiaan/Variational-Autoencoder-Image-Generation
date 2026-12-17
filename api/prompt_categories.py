@@ -34,15 +34,23 @@ def resolve_prompt(prompt: str) -> tuple[int, str]:
         for term in terms:
             # Match whole words while allowing punctuation around a category
             # and flexible whitespace inside multi-word aliases.
-            pattern = r"(?<!\w)" + re.escape(term).replace(r"\ ", r"\s+") + r"(?!\w)"
-            if re.search(pattern, cleaned):
-                matches.append((len(term), class_id, term))
+            pattern = r"(?<!\\w)" + re.escape(term).replace(r"\\ ", r"\\s+") + r"(?!\\w)"
+            for match in re.finditer(pattern, cleaned):
+                matches.append((match.start(), match.end(), len(term), class_id, term))
     if not matches:
         raise ValueError(
             "This prototype supports Fashion-MNIST clothing categories only: "
             "tops, trousers, pullovers, dresses, coats, sandals, shirts, sneakers, bags, and ankle boots."
         )
     class_ids = {class_id for _, class_id, _ in matches}
+    # Prefer the longest alias when matches overlap (e.g. "T-shirt"
+    # also contains "shirt"), but keep separate categories ambiguous.
+    selected = []
+    for candidate in sorted(matches, key=lambda item: (item[2], item[1] - item[0]), reverse=True):
+        start, finish = candidate[0], candidate[1]
+        if not any(start < chosen[1] and finish > chosen[0] for chosen in selected):
+            selected.append(candidate)
+    class_ids = {item[3] for item in selected}
     if len(class_ids) != 1:
         raise ValueError("Your prompt matches more than one clothing category. Please describe just one.")
     class_id = next(iter(class_ids))
