@@ -25,6 +25,14 @@ CHECKPOINT_URL = os.getenv(
     "https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation/releases/download/fashion-mnist-model/variational_denoising_autoencoder.pth",
 )
 CHECKPOINT_SHA256 = "892a15e11e73093060e84223e735874353944598b242ba146b39cee7fd12b441"
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_PIXELS = 20_000_000
+MIME_FORMATS = {
+    "image/png": "PNG",
+    "image/jpeg": "JPEG",
+    "image/webp": "WEBP",
+    "image/bmp": "BMP",
+}
 ALLOWED_ORIGINS = [
     item.strip()
     for item in os.getenv(
@@ -171,18 +179,23 @@ def generate(count: int = 1):
 
 @app.post("/denoise")
 async def denoise(file: UploadFile = File(...)):
-    if file.content_type not in {"image/png", "image/jpeg", "image/webp", "image/bmp"}:
+    expected_format = MIME_FORMATS.get(file.content_type or "")
+    if expected_format is None:
         raise HTTPException(status_code=415, detail="Upload a PNG, JPEG, WEBP, or BMP image.")
-    raw = await file.read()
-    if len(raw) > 5 * 1024 * 1024:
+    # Read at most one byte beyond the limit so oversized uploads are rejected
+    # without buffering an unbounded request body in application memory.
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="Image must be 5 MB or smaller.")
     if not raw:
         raise HTTPException(status_code=400, detail="The uploaded image is empty.")
     try:
         with Image.open(io.BytesIO(raw)) as source:
             width, height = source.size
-            if width < 1 or height < 1 or width * height > 20_000_000:
+            if width < 1 or height < 1 or width * height > MAX_IMAGE_PIXELS:
                 raise HTTPException(status_code=413, detail="Image dimensions must not exceed 20 megapixels.")
+            if source.format != expected_format:
+                raise HTTPException(status_code=415, detail="The file content does not match its declared image type.")
             source.load()
             image = source.convert("L").resize((28, 28))
     except HTTPException:
