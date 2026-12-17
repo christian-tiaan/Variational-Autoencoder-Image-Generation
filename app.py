@@ -132,14 +132,27 @@ def generate_images(
         )
         actual_seed = (base_seed + index) % (2**31 - 1)
         generator = torch.Generator(device="cuda").manual_seed(actual_seed)
-        result = pipe(
-            prompt=full_prompt,
-            num_inference_steps=4,
-            guidance_scale=0.0,
-            width=width,
-            height=height,
-            generator=generator,
-        )
+        try:
+            result = pipe(
+                prompt=full_prompt,
+                num_inference_steps=4,
+                guidance_scale=0.0,
+                width=width,
+                height=height,
+                generator=generator,
+            )
+        except torch.cuda.OutOfMemoryError as exc:
+            raise gr.Error(
+                "The free GPU ran out of memory for this image size. "
+                "Try Square (1:1), generate one image, or retry later."
+            ) from exc
+        except Exception as exc:
+            raise gr.Error(
+                "Image generation failed temporarily. Please retry with a simpler prompt "
+                "or a smaller image size."
+            ) from exc
+        if not result.images:
+            raise gr.Error("The model returned no image. Please try again.")
         generated.append(
             (result.images[0], f"{image_type} · {image_style} · {color_description} · seed {actual_seed}")
         )
