@@ -176,8 +176,17 @@ async def denoise(file: UploadFile = File(...)):
     raw = await file.read()
     if len(raw) > 5 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Image must be 5 MB or smaller.")
+    if not raw:
+        raise HTTPException(status_code=400, detail="The uploaded image is empty.")
     try:
-        image = Image.open(io.BytesIO(raw)).convert("L").resize((28, 28))
+        with Image.open(io.BytesIO(raw)) as source:
+            width, height = source.size
+            if width < 1 or height < 1 or width * height > 20_000_000:
+                raise HTTPException(status_code=413, detail="Image dimensions must not exceed 20 megapixels.")
+            source.load()
+            image = source.convert("L").resize((28, 28))
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.") from exc
 
