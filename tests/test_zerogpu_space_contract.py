@@ -7,8 +7,13 @@ TREE = ast.parse(SOURCE)
 
 
 class ZeroGPUAppContractTests(unittest.TestCase):
-    def test_uses_sd_turbo(self):
-        self.assertIn('MODEL_ID = "stabilityai/sd-turbo"', SOURCE)
+    def test_uses_sdxl_turbo(self):
+        self.assertIn('MODEL_ID = "stabilityai/sdxl-turbo"', SOURCE)
+
+    def test_has_three_resolution_choices(self):
+        self.assertIn("SUPPORTED_SIZES = {512:", SOURCE)
+        self.assertIn("768: (768, 768)", SOURCE)
+        self.assertIn("1024: (1024, 1024)", SOURCE)
 
     def test_generation_is_zero_gpu_decorated(self):
         functions = [node for node in TREE.body if isinstance(node, ast.FunctionDef)]
@@ -16,9 +21,10 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         decorators = [ast.unparse(item) for item in target.decorator_list]
         self.assertTrue(any(item.startswith("spaces.GPU") for item in decorators))
 
-    def test_prompt_and_steps_are_bounded(self):
+    def test_prompt_steps_and_resolution_are_bounded(self):
         self.assertIn("MAX_PROMPT_LENGTH = 500", SOURCE)
         self.assertIn("steps not in (1, 2, 3, 4)", SOURCE)
+        self.assertIn("resolution not in SUPPORTED_SIZES", SOURCE)
         self.assertIn("guidance_scale=0.0", SOURCE)
 
     def test_attribution_is_visible(self):
