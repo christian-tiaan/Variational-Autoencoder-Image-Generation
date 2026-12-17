@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import random
 
 import gradio as gr
@@ -109,8 +110,17 @@ def generate_images(
         raise gr.Error("Choose 1 or 2 variations to stay within the free GPU time limit.")
     if aspect_ratio not in ASPECT_RATIOS:
         raise gr.Error("Choose a supported aspect ratio.")
+    if (
+        isinstance(seed, bool)
+        or not isinstance(seed, (int, float))
+        or not math.isfinite(seed)
+        or int(seed) != seed
+        or seed < -1
+        or seed > 2**31 - 2
+    ):
+        raise gr.Error("Seed must be -1 (random) or a whole number from 0 to 2147483646.")
 
-    base_seed = random.randint(0, 2**31 - 1) if seed < 0 else int(seed)
+    base_seed = random.randint(0, 2**31 - 2) if seed == -1 else int(seed)
     width, height = ASPECT_RATIOS[aspect_ratio]
     palette_options = COLOR_PALETTES[color_palette]
     generated = []
@@ -207,7 +217,7 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
                 value="Square (1:1)",
                 label="Image shape / resolution",
             )
-            seed = gr.Number(value=-1, precision=0, label="Seed (-1 for random results)")
+            seed = gr.Number(value=-1, precision=0, minimum=-1, maximum=2**31 - 2, label="Seed (-1 for random results)")
             gr.Examples(
                 examples=[
                     ["Luxury glass perfume bottle on a sandstone pedestal", "Product photography", "Photorealistic", "Luxury", "", 1, "Square (1:1)", -1],
