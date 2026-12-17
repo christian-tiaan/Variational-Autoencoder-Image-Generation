@@ -81,6 +81,36 @@ class ZeroGPUAppContractTests(unittest.TestCase):
             for call in pipeline_calls
         ))
 
+    def test_zero_gpu_import_precedes_torch_import(self):
+        imports = {
+            alias.name: node.lineno
+            for node in TREE.body
+            if isinstance(node, ast.Import)
+            for alias in node.names
+        }
+        self.assertIn("spaces", imports)
+        self.assertIn("torch", imports)
+        self.assertLess(imports["spaces"], imports["torch"])
+
+    def test_pipeline_is_loaded_at_module_scope_and_moved_to_cuda(self):
+        pipe_assignment = next(
+            node for node in TREE.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "pipe"
+                    for target in node.targets)
+        )
+        self.assertIsInstance(pipe_assignment.value, ast.Call)
+        self.assertEqual(ast.unparse(pipe_assignment.value.func),
+                         "AutoPipelineForText2Text" if False else "AutoPipelineForText2Image")
+        cuda_move = next(
+            node for node in TREE.body
+            if isinstance(node, ast.Expr)
+            and isinstance(node.value, ast.Call)
+            and ast.unparse(node.value.func) == "pipe.to"
+        )
+        self.assertEqual(ast.literal_eval(cuda_move.value.args[0]), "cuda")
+        self.assertLess(pipe_assignment.lineno, cuda_move.lineno)
+
     def test_default_output_format_matches_a_supported_choice(self):
         self.assertIn('value="Social post square (1:1) · 1024×1024"', SOURCE)
         self.assertIn('"Social post square (1:1) · 1024×1024": (1024, 1024)', SOURCE)
@@ -97,11 +127,16 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("show_download_button=True", SOURCE)
         self.assertIn("show_fullscreen_button=True", SOURCE)
 
-    def test_generation_is_zero_gpu_decorated(self):
+    def test_generation_is_zero_gpu_decorated_with_bounded_duration(self):
         functions = [node for node in TREE.body if isinstance(node, ast.FunctionDef)]
         target = next(node for node in functions if node.name == "generate_images")
-        decorators = [ast.unparse(item) for item in target.decorator_list]
-        self.assertTrue(any(item.startswith("spaces.GPU") for item in decorators))
+        decorator = next(
+            item for item in target.decorator_list
+            if isinstance(item, ast.Call) and ast.unparse(item.func) == "spaces.GPU"
+        )
+        duration = next(keyword.value for keyword in decorator.keywords
+                        if keyword.arg == "duration")
+        self.assertEqual(ast.literal_eval(duration), 60)
 
     def test_prompt_and_inputs_are_validated(self):
         self.assertIn("MAX_PROMPT_LENGTH = 500", SOURCE)
@@ -160,8 +195,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn('Join-Path (Join-Path $workRoot $HfUsername) $SpaceName', script)
         self.assertIn('Split-Path -Parent $spaceDir', script)
 
-
-    def test_deployment_guide_matches_one_command_script(self):
+    def test_deployment_guide_documents_runtime_and_api_smoke_checks(self):
         guide = Path("DEPLOY_ZEROGPU.md").read_text(encoding="utf-8")
         option_a = guide.split("## Option A", 1)[1].split("## Option B", 1)[0]
         self.assertIn("hf spaces zero-gpu quota", option_a)
@@ -170,6 +204,9 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("private", option_a.lower())
         self.assertIn("Do not paste an access token", guide)
         self.assertIn("Build and Runtime logs", option_a)
+        self.assertIn("hf spaces info $space --expand runtime", guide)
+        self.assertIn("gradio_client.Client.view_api()", guide)
+        self.assertIn("actual pixel dimensions", guide)
 
     def test_readme_points_to_deployment_guide_and_discloses_model_scope(self):
         readme = Path("space/README.md").read_text(encoding="utf-8")
