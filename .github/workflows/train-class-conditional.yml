@@ -1,6 +1,12 @@
 name: Train class-conditional Fashion-MNIST VAE
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "train_class_conditional_vae.py"
+      - "api/class_conditional_architecture.py"
+      - ".github/workflows/train-class-conditional.yml"
   workflow_dispatch:
     inputs:
       epochs:
@@ -35,7 +41,7 @@ jobs:
           python -m pip install pillow
       - name: Train class-conditional model
         run: |
-          python train_class_conditional_vae.py --epochs "${{ inputs.epochs }}" --seed "${{ inputs.seed }}" --output-dir outputs/class_conditional
+          python train_class_conditional_vae.py --epochs "${{ inputs.epochs || '5' }}" --seed "${{ inputs.seed || '42' }}" --output-dir outputs/class_conditional
       - name: Verify checkpoint and sample grid
         run: |
           python - <<'PY'
