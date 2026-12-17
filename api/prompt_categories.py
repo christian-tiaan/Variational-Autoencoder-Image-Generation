@@ -42,7 +42,6 @@ def resolve_prompt(prompt: str) -> tuple[int, str]:
             "This prototype supports Fashion-MNIST clothing categories only: "
             "tops, trousers, pullovers, dresses, coats, sandals, shirts, sneakers, bags, and ankle boots."
         )
-    class_ids = {class_id for _, class_id, _ in matches}
     # Prefer the longest alias when matches overlap (e.g. "T-shirt"
     # also contains "shirt"), but keep separate categories ambiguous.
     selected = []
