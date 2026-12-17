@@ -54,7 +54,7 @@ When the script finishes, open the Space URL it prints. If it reports that the S
 ## Important limitations
 
 - The app uses the pretrained Stability AI SDXL-Turbo model. It does not train a new general-purpose VAE or fine-tune model weights for each prompt.
-- ZeroGPU is shared and quota-limited. Requests can queue or fail temporarily when capacity or the user's quota is exhausted.
+- ZeroGPU is shared and quota-limited. Hugging Face currently lists 5 minutes of daily GPU quota for free accounts; the quota resets 24 hours after your first GPU use. Requests can queue or fail temporarily when capacity or the user's quota is exhausted. Check the live quota with `hf spaces zero-gpu quota` before testing, since platform limits can change.
 - Larger dimensions can consume more GPU memory and time. A 1024×1024 output is a larger canvas, not a guarantee of extra fine detail.
 - Review the [SDXL-Turbo model card](https://huggingface.co/stabilityai/sdxl-turbo) and [Stability AI Community License](https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md), including commercial-use conditions.
 
