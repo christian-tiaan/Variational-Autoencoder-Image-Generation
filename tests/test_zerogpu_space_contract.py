@@ -97,6 +97,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
     def test_generation_errors_are_user_friendly(self):
         self.assertIn("torch.cuda.OutOfMemoryError", SOURCE)
         self.assertIn("free GPU ran out of memory", SOURCE)
+        self.assertIn("Try Standard square (512×512)", SOURCE)
         self.assertIn("Image generation failed temporarily", SOURCE)
         self.assertIn("if not result.images", SOURCE)
 
