@@ -21,6 +21,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 CHECKPOINT = Path(os.getenv("MODEL_CHECKPOINT", str(ROOT / "outputs" / "variational_denoising_autoencoder.pth")))
+CHECKPOINT_URL = os.getenv(
+    "MODEL_CHECKPOINT_URL",
+    "https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation/releases/download/fashion-mnist-model/variational_denoising_autoencoder.pth",
+)
+CHECKPOINT_SHA256 = "892a15e11e73093060e84223e735874353944598b242ba146b39cee7fd12b441"
 ALLOWED_ORIGINS = [
     item.strip()
     for item in os.getenv(
@@ -48,14 +53,44 @@ _device: Any = None
 _checkpoint_error: str | None = None
 
 
+def ensure_checkpoint() -> bool:
+    """Fetch the small, versioned public release checkpoint when not on disk."""
+    global _checkpoint_error
+    if CHECKPOINT.is_file():
+        return True
+    import hashlib
+    import urllib.request
+
+    try:
+        CHECKPOINT.parent.mkdir(parents=True, exist_ok=True)
+        temporary = CHECKPOINT.with_suffix(CHECKPOINT.suffix + ".download")
+        request = urllib.request.Request(CHECKPOINT_URL, headers={"User-Agent": "Synvoraith-Unified-Autoencoder/1.0"})
+        with urllib.request.urlopen(request, timeout=30) as response, temporary.open("wb") as target:
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                target.write(chunk)
+        digest = hashlib.sha256(temporary.read_bytes()).hexdigest()
+        if digest != CHECKPOINT_SHA256:
+            temporary.unlink(missing_ok=True)
+            raise ValueError("Downloaded checkpoint SHA-256 did not match the published release asset.")
+        temporary.replace(CHECKPOINT)
+        _checkpoint_error = None
+        return True
+    except Exception as exc:
+        _checkpoint_error = f"{type(exc).__name__}: {exc}"
+        return False
+
+
 def load_model():
     global _model, _device, _checkpoint_error
     if _model is not None:
         return _model
-    if not CHECKPOINT.is_file():
+    if not ensure_checkpoint():
         raise HTTPException(
             status_code=503,
-            detail="Model checkpoint is not installed yet. Train and configure a compatible checkpoint before using inference.",
+            detail="The published model checkpoint could not be downloaded. Check API outbound access and service logs.",
         )
     try:
         import torch
@@ -90,16 +125,18 @@ def health():
 
 @app.get("/model/status")
 def model_status():
+    available = ensure_checkpoint()
     return {
-        "available": CHECKPOINT.is_file(),
+        "available": available,
         "loaded": _model is not None,
-        "checkpoint_configured": bool(os.getenv("MODEL_CHECKPOINT")),
+        "checkpoint_configured": True,
         "checkpoint_path_exists": CHECKPOINT.is_file(),
         "message": (
-            "Trained checkpoint detected; first inference will validate compatibility."
-            if CHECKPOINT.is_file()
-            else "API is online; trained model checkpoint has not been installed."
+            "Published Fashion-MNIST checkpoint is present; first inference will validate compatibility."
+            if available
+            else "API is online, but the published checkpoint could not be downloaded."
         ),
+        "error": _checkpoint_error,
     }
 
 
