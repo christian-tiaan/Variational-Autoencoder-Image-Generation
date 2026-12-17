@@ -4,7 +4,7 @@ This guide deploys the general-purpose SDXL-Turbo generator as a separate Gradio
 
 ## Before you start
 
-- Sign in to your Hugging Face account and confirm it is eligible to create a free ZeroGPU Space. Hugging Face currently documents up to two ZeroGPU Spaces for eligible free personal accounts.
+- Sign in to your Hugging Face account. Hugging Face currently allows eligible free personal accounts in good standing (verified email and account older than 30 days) to host up to two ZeroGPU Spaces.
 - The Space must use the **Gradio** SDK and **ZeroGPU** hardware. A normal CPU Space will not run this CUDA image-generation pipeline.
 - Do not paste an access token into this repository, a public issue, or a chat. Use the Hugging Face CLI's browser/device login.
 
