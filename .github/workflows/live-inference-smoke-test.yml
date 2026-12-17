@@ -64,27 +64,74 @@ jobs:
               raise SystemExit("Model checkpoint did not become available and loaded: " + json.dumps(last))
           PY
 
-      - name: Generate and validate a real PNG
+      - name: Test frontend CORS and live image endpoints
         run: |
           python - <<'PY'
           import urllib.request
 
-          url = "https://synvoraith-unified-autoencoder-api.onrender.com/generate?count=8"
-          request = urllib.request.Request(url, data=b"", method="POST", headers={"User-Agent": "Synvoraith-Live-Smoke-Test/1.0"})
-          with urllib.request.urlopen(request, timeout=180) as response:
-              content_type = response.headers.get("Content-Type", "")
-              image = response.read()
-              if response.status != 200:
-                  raise SystemExit(f"Generation returned HTTP {response.status}")
-              if "image/png" not in content_type or not image.startswith(bytes.fromhex("89504e470d0a1a0a")):
-                  raise SystemExit(f"Invalid generated image: content-type={content_type}, bytes={len(image)}")
-              with open("live-generated-samples.png", "wb") as output:
-                  output.write(image)
-              print(f"PASS: generated PNG ({len(image)} bytes)")
+          base = "https://synvoraith-unified-autoencoder-api.onrender.com"
+          origin = "https://synvoraith-unified-autoencoder.onrender.com"
+          png_signature = bytes.fromhex("89504e470d0a1a0a")
+
+          preflight = urllib.request.Request(
+              base + "/generate",
+              method="OPTIONS",
+              headers={
+                  "Origin": origin,
+                  "Access-Control-Request-Method": "POST",
+                  "Access-Control-Request-Headers": "content-type",
+              },
+          )
+          with urllib.request.urlopen(preflight, timeout=60) as response:
+              allowed_origin = response.headers.get("Access-Control-Allow-Origin")
+              if response.status != 200 or allowed_origin != origin:
+                  raise SystemExit(f"CORS preflight failed: status={response.status}, allow-origin={allowed_origin}")
+              print("PASS: frontend origin accepted by CORS")
+
+          generate = urllib.request.Request(
+              base + "/generate?count=8",
+              data=b"",
+              method="POST",
+              headers={"Origin": origin, "User-Agent": "Synvoraith-Live-Smoke-Test/1.0"},
+          )
+          with urllib.request.urlopen(generate, timeout=180) as response:
+              generated = response.read()
+              if response.status != 200 or "image/png" not in response.headers.get("Content-Type", "") or not generated.startswith(png_signature):
+                  raise SystemExit(f"Generation failed: status={response.status}, content-type={response.headers.get('Content-Type')}, bytes={len(generated)}")
+          with open("live-generated-samples.png", "wb") as output:
+              output.write(generated)
+          print(f"PASS: generated PNG ({len(generated)} bytes)")
+
+          boundary = "----SynvoraithSmokeTestBoundary"
+          body = (
+              f"--{boundary}\r\n"
+              'Content-Disposition: form-data; name="file"; filename="generated-samples.png"\r\n'
+              "Content-Type: image/png\r\n\r\n"
+          ).encode() + generated + f"\r\n--{boundary}--\r\n".encode()
+          denoise = urllib.request.Request(
+              base + "/denoise",
+              data=body,
+              method="POST",
+              headers={
+                  "Origin": origin,
+                  "User-Agent": "Synvoraith-Live-Smoke-Test/1.0",
+                  "Content-Type": f"multipart/form-data; boundary={boundary}",
+              },
+          )
+          with urllib.request.urlopen(denoise, timeout=180) as response:
+              denoised = response.read()
+              if response.status != 200 or "image/png" not in response.headers.get("Content-Type", "") or not denoised.startswith(png_signature):
+                  raise SystemExit(f"Denoising failed: status={response.status}, content-type={response.headers.get('Content-Type')}, bytes={len(denoised)}")
+          with open("live-denoised-samples.png", "wb") as output:
+              output.write(denoised)
+          print(f"PASS: denoising PNG ({len(denoised)} bytes)")
           PY
+
       - name: Upload live inference proof
         uses: actions/upload-artifact@v4
         with:
-          name: live-generated-samples
-          path: live-generated-samples.png
+          name: live-generated-and-denoised-samples
+          path: |
+            live-generated-samples.png
+            live-denoised-samples.png
           if-no-files-found: error
