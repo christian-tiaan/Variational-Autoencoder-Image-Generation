@@ -64,6 +64,9 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("image_style not in IMAGE_STYLES", SOURCE)
         self.assertIn("color_palette not in COLOR_PALETTES", SOURCE)
         self.assertIn("aspect_ratio not in ASPECT_RATIOS", SOURCE)
+        self.assertIn("MAX_CUSTOM_COLOR_LENGTH = 80", SOURCE)
+        self.assertIn("len(custom_color) > MAX_CUSTOM_COLOR_LENGTH", SOURCE)
+        self.assertIn("max_length=MAX_CUSTOM_COLOR_LENGTH", SOURCE)
         self.assertIn("guidance_scale=0.0", SOURCE)
 
     def test_seed_is_bounded_and_rejects_invalid_values(self):
