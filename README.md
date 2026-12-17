@@ -5,6 +5,9 @@ colorFrom: purple
 colorTo: pink
 sdk: gradio
 sdk_version: 5.49.1
+python_version: "3.12"
+startup_duration_timeout: 1h
+short_description: Generate images from topics, styles and color palettes
 app_file: app.py
 pinned: false
 ---
