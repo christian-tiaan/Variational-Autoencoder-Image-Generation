@@ -195,6 +195,17 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
                 label="Image shape / resolution",
             )
             seed = gr.Number(value=-1, precision=0, label="Seed (-1 for random results)")
+            gr.Examples(
+                examples=[
+                    ["Luxury glass perfume bottle on a sandstone pedestal", "Product photography", "Photorealistic", "Luxury", "", 1, "Square (1:1)", -1],
+                    ["A friendly red panda sitting among autumn leaves", "Animals / wildlife", "Digital art", "Warm sunset", "", 1, "Portrait (2:3)", -1],
+                    ["A clean visual explaining the water cycle using simple symbols", "Diagram / infographic artwork", "Vector illustration", "Cool ocean", "", 1, "Landscape (3:2)", -1],
+                    ["A futuristic racing game hero vehicle in a neon city", "Game asset / character", "3D render", "Vibrant rainbow", "", 1, "Widescreen (16:9)", -1],
+                    ["Elegant botanical repeating pattern with fine leaves", "Pattern / texture", "Watercolor", "Nature green", "", 1, "Square (1:1)", -1],
+                ],
+                inputs=[prompt, image_type, image_style, color_palette, custom_color, count, aspect_ratio, seed],
+                label="Try an example prompt",
+            )
             generate = gr.Button("Generate image", variant="primary")
             status = gr.Textbox(label="Generation details", interactive=False)
         with gr.Column(scale=1):
