@@ -82,7 +82,7 @@ Write-Host "Upload complete: $spaceUrl"
 Write-Host "Waiting for the Space build to settle (up to 20 minutes)..."
 hf spaces wait $spaceId --timeout 20m
 if ($LASTEXITCODE -ne 0) {
-    Write-Warning "The Space did not reach RUNNING. Open the Space Build/Runtime logs to inspect the failure."
+    throw "Deployment was uploaded, but the Space did not reach RUNNING. Inspect Build/Runtime logs at $spaceUrl before retrying."
 } else {
     Write-Host "Space reports RUNNING. Open $spaceUrl and test with one 512x512 image."
 }
