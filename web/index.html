@@ -1,48 +1,33 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10131c"><title>Synvoraith | Unified Autoencoder Lab</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10131c"><title>Synvoraith | Unified Autoencoder Lab</title>
 <style>
-:root{color-scheme:dark;--bg:#0b0e14;--panel:#141a25;--line:#273244;--muted:#9aa8ba;--text:#edf3fb;--accent:#f59e0b;--green:#79d6ad}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -20%,#26334a 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.6 Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif}
-header{max-width:1120px;margin:auto;padding:26px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
-.brand{font-weight:750;letter-spacing:.02em}.brand span{color:var(--accent)}a{color:#fbbf24;text-decoration:none}a:hover{text-decoration:underline}
-main{max-width:1120px;margin:0 auto;padding:56px 24px 80px}.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:700}
-h1{font-size:clamp(36px,6vw,62px);line-height:1.08;max-width:800px;margin:16px 0}h2{font-size:22px;margin:0 0 12px}p{color:var(--muted);margin:0 0 18px}.lead{font-size:18px;max-width:740px}
-.status{display:inline-flex;align-items:center;gap:9px;border:1px solid #72551f;background:#2a2112;color:#ffd88a;padding:7px 12px;border-radius:99px;font-size:13px;margin:14px 0 30px}.dot{width:8px;height:8px;background:var(--accent);border-radius:50%}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:34px 0}.card{background:linear-gradient(160deg,#182131,#111722);border:1px solid var(--line);border-radius:16px;padding:22px}.card p{font-size:14px;margin:0}.num{font-size:12px;color:var(--accent);letter-spacing:.12em;margin-bottom:12px}
-.workspace{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;min-height:230px}
-.drop{border:1px dashed #536176;border-radius:12px;padding:25px;text-align:center;color:var(--muted);margin:16px 0}.drop input{max-width:100%;margin-top:12px}
-button{background:#f59e0b;color:#1b160c;border:0;border-radius:10px;padding:11px 16px;font-weight:750;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
-.preview{max-width:100%;max-height:220px;display:block;margin:12px auto;border-radius:10px}.notice{border-left:3px solid var(--accent);padding:12px 15px;background:#211c13;color:#e9d6ae;border-radius:0 10px 10px 0;font-size:14px;margin-top:16px}
-ul{color:var(--muted);padding-left:20px}li{margin:6px 0}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.secondary{background:transparent;border:1px solid #536176;color:var(--text)}
-footer{border-top:1px solid var(--line);padding:22px 24px;color:var(--muted);text-align:center;font-size:13px}
-@media(max-width:760px){.grid{grid-template-columns:1fr}.workspace{grid-template-columns:1fr}main{padding-top:36px}header{padding:20px 18px}}
+:root{color-scheme:dark;--bg:#0b0e14;--panel:#141a25;--line:#273244;--muted:#9aa8ba;--text:#edf3fb;--accent:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -20%,#26334a 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.6 Inter,system-ui,sans-serif}
+header{max-width:1120px;margin:auto;padding:26px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}.brand{font-weight:750}.brand span,.eyebrow{color:var(--accent)}a{color:#fbbf24;text-decoration:none}
+main{max-width:1120px;margin:auto;padding:56px 24px 80px}.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:700}h1{font-size:clamp(36px,6vw,62px);line-height:1.08;margin:16px 0}h2{font-size:21px;margin:0 0 10px}p{color:var(--muted);margin:0 0 16px}.lead{font-size:18px;max-width:740px}
+.status{display:inline-flex;gap:9px;border:1px solid #72551f;background:#2a2112;color:#ffd88a;padding:7px 12px;border-radius:99px;font-size:13px;margin:14px 0 30px}.dot{width:8px;height:8px;background:var(--accent);border-radius:50%;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:34px 0}.card,.panel{background:linear-gradient(160deg,#182131,#111722);border:1px solid var(--line);border-radius:16px;padding:22px}.card p{font-size:14px;margin:0}.num{font-size:12px;color:var(--accent);letter-spacing:.12em;margin-bottom:10px}
+.workspace{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}.panel{background:var(--panel);min-height:250px}.drop{border:1px dashed #536176;border-radius:12px;padding:22px;text-align:center;color:var(--muted);margin:14px 0}.drop input{max-width:100%;margin-top:10px}
+button{background:var(--accent);color:#1b160c;border:0;border-radius:10px;padding:11px 16px;font-weight:750;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.secondary{background:transparent;border:1px solid #536176;color:var(--text)}
+.preview{max-width:100%;max-height:240px;display:block;margin:14px auto;border-radius:10px}.notice{border-left:3px solid var(--accent);padding:12px 15px;background:#211c13;color:#e9d6ae;border-radius:0 10px 10px 0;font-size:14px;margin-top:16px}.muted{font-size:13px;color:var(--muted)}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}.result{min-height:28px;margin-top:12px;color:#ffd88a;font-size:13px}footer{border-top:1px solid var(--line);padding:22px;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:760px){.grid,.workspace{grid-template-columns:1fr}main{padding-top:36px}header{padding:20px 18px}}
 </style></head>
-<body>
-<header><div class="brand">SYNVORAITH <span>AI LABS</span></div><a href="https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation" target="_blank" rel="noreferrer">View source ↗</a></header>
-<main>
-<div class="eyebrow">Research project · Deep learning</div>
-<h1>One latent space.<br>Two image capabilities.</h1>
-<p class="lead">A unified Variational Denoising Autoencoder designed to learn image structure, reconstruct noisy inputs, and sample new images from a learned latent distribution.</p>
-<div class="status"><span class="dot"></span> Model training and deployment pending</div>
-<div class="grid">
-<section class="card"><div class="num">01 / GENERATION</div><h2>Latent sampling</h2><p>Sample vectors from the learned latent prior and decode them into new MNIST or Fashion-MNIST-style images.</p></section>
-<section class="card"><div class="num">02 / DENOISING</div><h2>Noise removal</h2><p>Encode a Gaussian-corrupted image and reconstruct an estimate of its clean content.</p></section>
-<section class="card"><div class="num">03 / RECONSTRUCTION</div><h2>Latent representation</h2><p>Encode and reconstruct inputs, inspect latent embeddings, and interpolate between representations.</p></section>
-</div>
-<div class="workspace">
-<section class="panel"><h2>Image input preview</h2><p>Choose a local image to preview the input interface. This preview does not run the neural network.</p>
-<div class="drop">Select a grayscale image<input id="file" type="file" accept="image/*"></div><img id="preview" class="preview" alt="" hidden>
-</section>
-<section class="panel"><h2>Inference status</h2><p>The hosted interface is being prepared. The unified model has not yet been trained and there is no verified model checkpoint to load.</p>
-<ul><li>Dataset target: MNIST / Fashion-MNIST</li><li>Input shape: 1 × 28 × 28 grayscale</li><li>Model: shared convolutional VAE + denoising objective</li><li>Hosted inference: not enabled yet</li></ul>
-<div class="notice">Generation and denoising controls will be enabled after a real checkpoint is trained, evaluated, and made available to the service. No synthetic results or performance metrics are being presented as model outputs.</div>
-</section>
-</div>
+<body><header><div class="brand">SYNVORAITH <span>AI LABS</span></div><a href="https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation" target="_blank" rel="noreferrer">View source ↗</a></header>
+<main><div class="eyebrow">Research project · Deep learning</div><h1>One latent space.<br>Two image capabilities.</h1><p class="lead">A unified Variational Denoising Autoencoder designed to learn image structure, reconstruct noisy inputs, and sample new images from a learned latent distribution.</p>
+<div class="status" id="modelStatus"><span class="dot"></span><span>Checking model service…</span></div>
+<div class="grid"><section class="card"><div class="num">01 / GENERATION</div><h2>Latent sampling</h2><p>Decode random latent vectors into new MNIST or Fashion-MNIST-style images.</p></section><section class="card"><div class="num">02 / DENOISING</div><h2>Noise removal</h2><p>Reconstruct a clean estimate from a noisy grayscale input.</p></section><section class="card"><div class="num">03 / RECONSTRUCTION</div><h2>Latent representation</h2><p>Explore image encodings, reconstructions, and latent-space structure.</p></section></div>
+<div class="workspace"><section class="panel"><h2>Generate samples</h2><p>Generate up to 16 samples from the trained latent prior.</p><button id="generate" disabled>Generate images</button><div class="result" id="generateMsg">Waiting for a trained checkpoint.</div><img id="generated" class="preview" alt="Generated model output" hidden></section>
+<section class="panel"><h2>Denoise an image</h2><p>Upload an image. It will be converted to 28 × 28 grayscale for this model.</p><div class="drop">Choose an image<input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/bmp"></div><img id="preview" class="preview" alt="Selected input preview" hidden><button id="denoise" disabled>Denoise image</button><div class="result" id="denoiseMsg">Waiting for a trained checkpoint.</div><img id="denoised" class="preview" alt="Denoised model output" hidden></section></div>
+<section class="panel" style="margin-top:18px"><h2>Model and service status</h2><p id="detail">The API health check is running.</p><p class="muted">Dataset: MNIST / Fashion-MNIST · Input: 1 × 28 × 28 grayscale · Inference target: CPU</p><div class="notice">The website and API are deployed, but model inference stays disabled until a real trained checkpoint is installed. No placeholder images or invented performance results are shown.</div><p class="muted" style="margin-top:14px"><a href="https://synvoraith-unified-autoencoder-api.onrender.com/docs" target="_blank" rel="noreferrer">Open API documentation ↗</a></p></section>
 <div class="actions"><a href="https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation" target="_blank" rel="noreferrer"><button>Explore GitHub repository</button></a><a href="https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation/actions" target="_blank" rel="noreferrer"><button class="secondary">View validation workflow</button></a></div>
 </main><footer>Synvoraith AI Labs · Free-tier deployment target · Research prototype</footer>
 <script>
-const input=document.getElementById('file'),preview=document.getElementById('preview');input.addEventListener('change',()=>{const f=input.files&&input.files[0];if(!f)return;if(!f.type.startsWith('image/'))return;preview.src=URL.createObjectURL(f);preview.hidden=false;});
+const API='https://synvoraith-unified-autoencoder-api.onrender.com';
+const statusEl=document.getElementById('modelStatus'),detail=document.getElementById('detail'),generateBtn=document.getElementById('generate'),denoiseBtn=document.getElementById('denoise');
+const file=document.getElementById('file'),preview=document.getElementById('preview');let modelReady=false;
+async function checkModel(){try{const [h,s]=await Promise.all([fetch(API+'/health'),fetch(API+'/model/status')]);if(!h.ok||!s.ok)throw Error('API health check failed');const m=await s.json();modelReady=!!m.available;statusEl.innerHTML='<span class="dot"></span><span>'+(modelReady?'Trained checkpoint detected — inference available':'API online — trained checkpoint not installed')+'</span>';detail.textContent=m.message;generateBtn.disabled=!modelReady;denoiseBtn.disabled=!modelReady||!file.files.length;}catch(e){statusEl.innerHTML='<span class="dot"></span><span>API waking up or temporarily unavailable</span>';detail.textContent='The free API service may be sleeping. Refresh in a moment. '+e.message;}}
+file.addEventListener('change',()=>{const f=file.files&&file.files[0];if(!f)return;preview.src=URL.createObjectURL(f);preview.hidden=false;denoiseBtn.disabled=!modelReady;});
+generateBtn.addEventListener('click',async()=>{generateBtn.disabled=true;document.getElementById('generateMsg').textContent='Generating…';try{const r=await fetch(API+'/generate?count=8',{method:'POST'});if(!r.ok)throw Error((await r.json()).detail||'Generation failed');document.getElementById('generated').src=URL.createObjectURL(await r.blob());document.getElementById('generated').hidden=false;document.getElementById('generateMsg').textContent='Model output generated.';}catch(e){document.getElementById('generateMsg').textContent=e.message;}finally{generateBtn.disabled=!modelReady;}});
+denoiseBtn.addEventListener('click',async()=>{const f=file.files&&file.files[0];if(!f)return;denoiseBtn.disabled=true;document.getElementById('denoiseMsg').textContent='Denoising…';try{const data=new FormData();data.append('file',f);const r=await fetch(API+'/denoise',{method:'POST',body:data});if(!r.ok)throw Error((await r.json()).detail||'Denoising failed');document.getElementById('denoised').src=URL.createObjectURL(await r.blob());document.getElementById('denoised').hidden=false;document.getElementById('denoiseMsg').textContent='Denoising complete.';}catch(e){document.getElementById('denoiseMsg').textContent=e.message;}finally{denoiseBtn.disabled=!modelReady||!file.files.length;}});
+checkModel();setInterval(checkModel,60000);
 </script></body></html>
