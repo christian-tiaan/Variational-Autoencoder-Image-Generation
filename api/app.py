@@ -60,6 +60,117 @@ _device: Any = None
 _checkpoint_error: str | None = None
 
 
+CLASS_CHECKPOINT = Path(os.getenv("CLASS_CONDITIONAL_MODEL_CHECKPOINT", str(ROOT / "outputs" / "class_conditional" / "class_conditional_vae.pth")))
+CLASS_CHECKPOINT_URL = os.getenv(
+    "CLASS_CONDITIONAL_MODEL_URL",
+    "https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation/releases/download/fashion-mnist-class-conditional/class_conditional_vae.pth",
+)
+CLASS_CHECKPOINT_SHA256 = os.getenv("CLASS_CONDITIONAL_MODEL_SHA256", "").strip().lower()
+_class_model: Any = None
+_class_checkpoint_error: str | None = None
+
+
+def ensure_class_checkpoint() -> bool:
+    """Download the separate class model only when a pinned SHA-256 is configured."""
+    global _class_checkpoint_error
+    if CLASS_CHECKPOINT.is_file():
+        if not CLASS_CHECKPOINT_SHA256:
+            _class_checkpoint_error = "CLASS_CONDITIONAL_MODEL_SHA256 is not configured."
+            return False
+        import hashlib
+        digest = hashlib.sha256(CLASS_CHECKPOINT.read_bytes()).hexdigest()
+        if digest != CLASS_CHECKPOINT_SHA256:
+            CLASS_CHECKPOINT.unlink(missing_ok=True)
+            _class_checkpoint_error = "Class-conditional checkpoint SHA-256 mismatch."
+            return False
+        return True
+    if not CLASS_CHECKPOINT_SHA256:
+        _class_checkpoint_error = "Class-conditional model has not been published and pinned yet."
+        return False
+    import hashlib
+    import urllib.request
+    try:
+        CLASS_CHECKPOINT.parent.mkdir(parents=True, exist_ok=True)
+        temporary = CLASS_CHECKPOINT.with_suffix(CLASS_CHECKPOINT.suffix + ".download")
+        request = urllib.request.Request(CLASS_CHECKPOINT_URL, headers={"User-Agent": "Synvoraith-Unified-Autoencoder/1.0"})
+        with urllib.request.urlopen(request, timeout=30) as response, temporary.open("wb") as target:
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                target.write(chunk)
+        digest = hashlib.sha256(temporary.read_bytes()).hexdigest()
+        if digest != CLASS_CHECKPOINT_SHA256:
+            temporary.unlink(missing_ok=True)
+            raise ValueError("Class-conditional checkpoint SHA-256 mismatch.")
+        temporary.replace(CLASS_CHECKPOINT)
+        _class_checkpoint_error = None
+        return True
+    except Exception as exc:
+        _class_checkpoint_error = f"{type(exc).__name__}: {exc}"
+        return False
+
+
+def load_class_conditional_model():
+    global _class_model, _class_checkpoint_error
+    if _class_model is not None:
+        return _class_model
+    if not ensure_class_checkpoint():
+        raise HTTPException(status_code=503, detail="Class-conditioned generation is not ready yet.")
+    try:
+        import torch
+        from class_conditional_architecture import ClassConditionalVAE
+        payload = torch.load(CLASS_CHECKPOINT, map_location="cpu", weights_only=True)
+        if payload.get("dataset") != "fashion" or int(payload.get("num_classes", 0)) != 10:
+            raise ValueError("Checkpoint metadata does not match the ten Fashion-MNIST classes.")
+        model = ClassConditionalVAE(latent_dim=int(payload.get("latent_dim", 16)), num_classes=10)
+        model.load_state_dict(payload["model_state_dict"])
+        model.eval()
+        _class_model = model
+        _class_checkpoint_error = None
+        return model
+    except Exception as exc:
+        _class_checkpoint_error = f"{type(exc).__name__}: {exc}"
+        raise HTTPException(status_code=503, detail="Class-conditional checkpoint could not be loaded.") from exc
+
+
+@app.get("/class-conditional/status")
+def class_conditional_status():
+    available = ensure_class_checkpoint()
+    return {
+        "available": available,
+        "loaded": _class_model is not None,
+        "classes": [
+            "T-shirt/top", "Trouser", "Pullover", "Dress", "Coat",
+            "Sandal", "Shirt", "Sneaker", "Bag", "Ankle boot",
+        ],
+        "message": "Class-conditional Fashion-MNIST generation is ready." if available else "Class-conditional checkpoint is not configured yet.",
+        "error": _class_checkpoint_error,
+    }
+
+
+@app.post("/generate/class-conditional")
+def generate_class_conditional(class_id: int, count: int = 1):
+    if class_id < 0 or class_id > 9:
+        raise HTTPException(status_code=400, detail="class_id must be between 0 and 9.")
+    if count < 1 or count > 16:
+        raise HTTPException(status_code=400, detail="count must be between 1 and 16.")
+    model = load_class_conditional_model()
+    import torch
+    labels = torch.full((count,), class_id, dtype=torch.long)
+    with torch.inference_mode():
+        images = model.generate(labels).cpu().numpy()
+    images = (images.clip(0.0, 1.0) * 255).astype("uint8")
+    rows = (count + 3) // 4
+    grid = Image.new("L", (min(count, 4) * 28, rows * 28))
+    for index, item in enumerate(images):
+        grid.paste(Image.fromarray(item[0], mode="L"), ((index % 4) * 28, (index // 4) * 28))
+    output = io.BytesIO()
+    grid.save(output, format="PNG")
+    output.seek(0)
+    return StreamingResponse(output, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
 def ensure_checkpoint() -> bool:
     """Fetch the small, versioned public release checkpoint when not on disk."""
     global _checkpoint_error
