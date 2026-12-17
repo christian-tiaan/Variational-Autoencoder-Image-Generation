@@ -208,6 +208,18 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("gradio_client.Client.view_api()", guide)
         self.assertIn("actual pixel dimensions", guide)
 
+    def test_space_sdk_manages_gradio_dependency(self):
+        requirements = Path("requirements.txt").read_text(encoding="utf-8").lower()
+        packages = [line.strip().split("=", 1)[0].split("<", 1)[0].split(">", 1)[0]
+                    for line in requirements.splitlines()
+                    if line.strip() and not line.lstrip().startswith("#")]
+        self.assertNotIn("gradio", packages)
+        self.assertNotIn("spaces", packages)
+        self.assertNotIn("huggingface_hub", packages)
+        readme = Path("space/README.md").read_text(encoding="utf-8")
+        self.assertIn("sdk: gradio", readme)
+        self.assertIn("sdk_version: 5.49.1", readme)
+
     def test_readme_points_to_deployment_guide_and_discloses_model_scope(self):
         readme = Path("space/README.md").read_text(encoding="utf-8")
         self.assertIn("title: Synvoraith Text-to-Image", readme)
