@@ -101,7 +101,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         )
         self.assertIsInstance(pipe_assignment.value, ast.Call)
         self.assertEqual(ast.unparse(pipe_assignment.value.func),
-                         "AutoPipelineForText2Text" if False else "AutoPipelineForText2Image")
+                         "AutoPipelineForText2Image")
         cuda_move = next(
             node for node in TREE.body
             if isinstance(node, ast.Expr)
