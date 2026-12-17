@@ -10,10 +10,16 @@ class ZeroGPUAppContractTests(unittest.TestCase):
     def test_uses_sdxl_turbo(self):
         self.assertIn('MODEL_ID = "stabilityai/sdxl-turbo"', SOURCE)
 
-    def test_has_three_resolution_choices(self):
+    def test_supports_three_resolutions_and_defaults_to_1024(self):
         self.assertIn("SUPPORTED_SIZES = {512:", SOURCE)
         self.assertIn("768: (768, 768)", SOURCE)
         self.assertIn("1024: (1024, 1024)", SOURCE)
+        self.assertIn("value=1024", SOURCE)
+
+    def test_large_preview_and_original_download_are_enabled(self):
+        self.assertIn("height=900", SOURCE)
+        self.assertIn("show_download_button=True", SOURCE)
+        self.assertIn("show_fullscreen_button=True", SOURCE)
 
     def test_generation_is_zero_gpu_decorated(self):
         functions = [node for node in TREE.body if isinstance(node, ast.FunctionDef)]
