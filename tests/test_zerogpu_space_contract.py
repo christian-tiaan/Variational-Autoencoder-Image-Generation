@@ -109,5 +109,22 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("hf auth login", script)
 
 
+    def test_deployment_guide_matches_one_command_script(self):
+        guide = Path("DEPLOY_ZEROGPU.md").read_text(encoding="utf-8")
+        option_a = guide.split("## Option A", 1)[1].split("## Option B", 1)[0]
+        self.assertIn("hf spaces zero-gpu quota", option_a)
+        self.assertIn("deploy-huggingface-space.ps1", option_a)
+        self.assertIn("does **not** need to clone or upload", option_a)
+        self.assertIn("private", option_a.lower())
+        self.assertIn("Do not paste an access token", guide)
+        self.assertIn("Build and Runtime logs", option_a)
+
+    def test_readme_points_to_deployment_guide_and_discloses_model_scope(self):
+        readme = Path("README.md").read_text(encoding="utf-8")
+        self.assertIn("[step-by-step ZeroGPU deployment guide](DEPLOY_ZEROGPU.md)", readme)
+        self.assertIn("does not train or fine-tune", readme)
+        self.assertIn("does not yet edit or transform uploaded reference images", readme)
+
+
 if __name__ == "__main__":
     unittest.main()
