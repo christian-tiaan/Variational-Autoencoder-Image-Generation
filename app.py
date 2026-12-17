@@ -228,7 +228,7 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
             count = gr.Radio(choices=[1, 2], value=1, label="Number of variations")
             aspect_ratio = gr.Dropdown(
                 choices=list(ASPECT_RATIOS),
-                value="Square (1:1)",
+                value="Social post square (1:1) · 1024×1024",
                 label="Output format / resolution",
             )
             seed = gr.Number(value=-1, precision=0, minimum=-1, maximum=2**31 - 2, label="Seed (-1 for random results)")
