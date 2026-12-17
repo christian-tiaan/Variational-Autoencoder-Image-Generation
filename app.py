@@ -265,6 +265,7 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
         fn=generate_images,
         inputs=[prompt, image_type, image_style, color_palette, custom_color, count, aspect_ratio, seed],
         outputs=[output, status],
+        concurrency_limit=1,
     )
     gr.Markdown(
         """
