@@ -29,11 +29,13 @@ def resolve_prompt(prompt: str) -> tuple[int, str]:
     cleaned = " ".join(prompt.lower().strip().split())
     if not cleaned or len(cleaned) > 120:
         raise ValueError("Enter a prompt between 1 and 120 characters.")
-    padded = f" {cleaned} "
     matches = []
     for class_id, terms in CATEGORY_TERMS.items():
         for term in terms:
-            if f" {term} " in padded:
+            # Match whole words while allowing punctuation around a category
+            # and flexible whitespace inside multi-word aliases.
+            pattern = r"(?<!\\w)" + re.escape(term).replace(r"\\ ", r"\\s+") + r"(?!\\w)"
+            if re.search(pattern, cleaned):
                 matches.append((len(term), class_id, term))
     if not matches:
         raise ValueError(
