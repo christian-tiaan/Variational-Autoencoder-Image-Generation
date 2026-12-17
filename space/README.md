@@ -43,14 +43,15 @@ These are prompt presets, not separate models. Results depend on the prompt and 
 - Choose a visual style: photorealistic, digital art, 3D render, watercolor, anime, minimalist, oil painting, cinematic, vector illustration or pixel art.
 - Choose colors: automatic varied palettes, vibrant rainbow, warm sunset, cool ocean, nature green, pastel, earth tones, luxury, monochrome, black-and-white or a custom color name/hex value.
 - Generate 1–2 variations with different random seeds.
-- Choose square, landscape, portrait, widescreen, tall or large-square output.
+- Choose ready-made social and poster formats: 1:1 square post (1024×1024), 4:5 portrait post (768×960), 9:16 story/reel (576×1024), 3:4 portrait poster (768×1024), 16:9 landscape / LinkedIn artwork (1024×576), 3:2 landscape (960×640), or a smaller 512×512 square for lighter requests.
+- Poster prompts reserve clean space for later text and discourage generated lettering; add final headlines, logos and precise brand typography in a design editor.
 - Download each generated image at its original dimensions or open it fullscreen.
 
 ## Model training and quality
 
 This Space uses the pretrained SDXL-Turbo text-to-image model. The app guides each request with the user's topic, selected use case, visual style and color palette. It does **not** train or fine-tune the model on each request, and it does not learn from user uploads. Actual fine-tuning would require a curated, licensed image dataset and a separate training workflow with substantially more GPU time than the free daily ZeroGPU allowance.
 
-The 512-pixel base options are the recommended starting point. Larger square output creates a larger file but does not guarantee more detail and may use more GPU time. The main Fashion-MNIST VAE is trained on 28×28 grayscale clothing images and is not the model used for general topic-to-image generation.
+The app offers social-ready aspect ratios and larger canvases. Larger output dimensions create a larger file but do not guarantee more detail and may use more GPU time or fail on shared free hardware. Start with one image; use the 512×512 option if a larger format runs out of memory. The main Fashion-MNIST VAE is trained on 28×28 grayscale clothing images and is not the model used for general topic-to-image generation.
 
 ## Model and attribution
 
