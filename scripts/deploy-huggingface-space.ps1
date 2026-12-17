@@ -14,7 +14,7 @@ $spaceUrl = "https://huggingface.co/spaces/$spaceId"
 $repoUrl = "https://huggingface.co/spaces/$spaceId"
 $sourceBase = "https://raw.githubusercontent.com/christian-tiaan/Variational-Autoencoder-Image-Generation/huggingface-zero-gpu-space"
 $workRoot = Join-Path $env:TEMP "synvoraith-hf-space"
-$spaceDir = Join-Path $workRoot $SpaceName
+$spaceDir = Join-Path (Join-Path $workRoot $HfUsername) $SpaceName
 
 Write-Host "Synvoraith Text-to-Image deployment"
 Write-Host "Target: $spaceUrl"
@@ -34,7 +34,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Not logged in. Run 'hf auth login' and complete the browser/device flow, then rerun this script."
 }
 
-New-Item -ItemType Directory -Force -Path $workRoot | Out-Null
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $spaceDir) | Out-Null
 $visibility = if ($Public) { "--public" } else { "--private" }
 
 Write-Host "Creating or reusing the Gradio ZeroGPU Space..."
