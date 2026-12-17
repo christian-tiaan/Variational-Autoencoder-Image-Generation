@@ -14,12 +14,13 @@ MODEL_ID = "stabilityai/sdxl-turbo"
 MAX_PROMPT_LENGTH = 500
 MAX_CUSTOM_COLOR_LENGTH = 80
 ASPECT_RATIOS = {
-    "Square (1:1)": (512, 512),
-    "Landscape (3:2)": (768, 512),
-    "Portrait (2:3)": (512, 768),
-    "Widescreen (16:9)": (768, 432),
-    "Tall (9:16)": (432, 768),
-    "Large square (1024)": (1024, 1024),
+    "Social post square (1:1) · 1024×1024": (1024, 1024),
+    "Social post portrait (4:5) · 768×960": (768, 960),
+    "Social story / reel (9:16) · 576×1024": (576, 1024),
+    "Poster portrait (3:4) · 768×1024": (768, 1024),
+    "Landscape / LinkedIn (16:9) · 1024×576": (1024, 576),
+    "Landscape (3:2) · 960×640": (960, 640),
+    "Standard square (512×512)": (512, 512),
 }
 IMAGE_TYPES = {
     "General image": "Create a coherent, visually compelling image.",
@@ -33,7 +34,7 @@ IMAGE_TYPES = {
     "Fashion / apparel": "fashion editorial photography, detailed fabric texture, polished styling, professional composition",
     "Logo / brand concept": "clean memorable brand mark concept, simple distinctive silhouette, balanced negative space, vector-like finish",
     "Icon / sticker": "clear centered icon illustration, simple readable silhouette, crisp edges, minimal background",
-    "Poster / social media": "attention-grabbing editorial poster artwork, strong visual hierarchy, clear focal point, leave uncluttered space for later typography",
+    "Poster / social media": "professional social media poster artwork, deliberate headline-safe area, strong visual hierarchy, one clear focal point, balanced margins, polished brand-campaign composition; do not generate words, letters, logos or watermarks",
     "Book cover / album art": "premium cover artwork, strong central concept, cinematic composition, leave room for title typography",
     "Wallpaper / background": "high-quality seamless-feeling background artwork, balanced composition, no text, suitable as a digital wallpaper",
     "Fantasy / concept art": "imaginative cinematic concept art, rich worldbuilding, intricate environment detail",
@@ -117,7 +118,7 @@ def generate_images(
         raise gr.Error("Choose 1 or 2 variations to stay within the free GPU time limit.")
     if aspect_ratio not in ASPECT_RATIOS:
         raise gr.Error("Choose a supported aspect ratio.")
-    if count == 2 and aspect_ratio == "Large square (1024)":
+    if count == 2 and aspect_ratio == "Social post square (1:1) · 1024×1024":
         raise gr.Error(
             "Two 1024×1024 images may exceed the free GPU time limit. "
             "Choose one variation or use a smaller image size."
@@ -191,8 +192,8 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
     gr.Markdown(
         """
         # Synvoraith Text-to-Image
-        Create images from everyday topics and detailed briefs. Choose a use case, art style,
-        color palette and shape. Download results at their generated resolution.
+        Create images for social media, posters, products and creative projects. Choose a use case,
+        visual style, color palette and a ready-to-use output format. Download the generated image.
         """
     )
     with gr.Row():
@@ -228,16 +229,17 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
             aspect_ratio = gr.Dropdown(
                 choices=list(ASPECT_RATIOS),
                 value="Square (1:1)",
-                label="Image shape / resolution",
+                label="Output format / resolution",
             )
             seed = gr.Number(value=-1, precision=0, minimum=-1, maximum=2**31 - 2, label="Seed (-1 for random results)")
             gr.Examples(
                 examples=[
                     ["Luxury glass perfume bottle on a sandstone pedestal", "Product photography", "Photorealistic", "Luxury", "", 1, "Square (1:1)", -1],
-                    ["A friendly red panda sitting among autumn leaves", "Animals / wildlife", "Digital art", "Warm sunset", "", 1, "Portrait (2:3)", -1],
-                    ["A clean visual explaining the water cycle using simple symbols", "Diagram / infographic artwork", "Vector illustration", "Cool ocean", "", 1, "Landscape (3:2)", -1],
-                    ["A futuristic racing game hero vehicle in a neon city", "Game asset / character", "3D render", "Vibrant rainbow", "", 1, "Widescreen (16:9)", -1],
-                    ["Elegant botanical repeating pattern with fine leaves", "Pattern / texture", "Watercolor", "Nature green", "", 1, "Square (1:1)", -1],
+                    ["Minimal premium product campaign poster for a sustainable skincare brand, blank headline area at top", "Poster / social media", "Photorealistic", "Nature green", "", 1, "Social post portrait (4:5) · 768×960", -1],
+                    ["A bold abstract AI technology campaign visual with empty space for a headline", "Poster / social media", "Digital art", "Warm sunset", "", 1, "Social story / reel (9:16) · 576×1024", -1],
+                    ["A clean visual explaining the water cycle using simple symbols", "Diagram / infographic artwork", "Vector illustration", "Cool ocean", "", 1, "Landscape / LinkedIn (16:9) · 1024×576", -1],
+                    ["A friendly red panda sitting among autumn leaves", "Animals / wildlife", "Digital art", "Warm sunset", "", 1, "Poster portrait (3:4) · 768×1024", -1],
+                    ["Elegant botanical repeating pattern with fine leaves", "Pattern / texture", "Watercolor", "Nature green", "", 1, "Standard square (512×512)", -1],
                 ],
                 inputs=[prompt, image_type, image_style, color_palette, custom_color, count, aspect_ratio, seed],
                 label="Try an example prompt",
@@ -267,8 +269,9 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
         landscape, architecture, vehicle, fashion, logo-concept, icon, poster-art, cover-art,
         wallpaper, fantasy and educational illustration workflows. Image models can still make
         mistakes in fine details, hands, logos and written text; add final typography in a design tool.
-        The 512-pixel base options are the recommended starting point. Larger square output may take
-        longer and does not guarantee more detail. Free ZeroGPU usage is shared and quota-limited.
+        Social formats include square posts, 4:5 portrait posts, 9:16 stories/reels, 3:4 posters and
+        16:9 landscape artwork. Larger canvases may take longer and do not guarantee more detail.
+        Free ZeroGPU usage is shared and quota-limited.
         """
     )
 
