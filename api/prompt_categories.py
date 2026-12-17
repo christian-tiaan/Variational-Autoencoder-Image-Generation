@@ -34,7 +34,7 @@ def resolve_prompt(prompt: str) -> tuple[int, str]:
         for term in terms:
             # Match whole words while allowing punctuation around a category
             # and flexible whitespace inside multi-word aliases.
-            pattern = r"(?<!\\w)" + re.escape(term).replace(r"\\ ", r"\\s+") + r"(?!\\w)"
+            pattern = r"(?<!\w)" + re.escape(term).replace(r"\ ", r"\s+") + r"(?!\w)"
             if re.search(pattern, cleaned):
                 matches.append((len(term), class_id, term))
     if not matches:
