@@ -99,6 +99,8 @@ class ZeroGPUAppContractTests(unittest.TestCase):
             "hf spaces settings $spaceId --hardware zero-a10g",
             "--private",
             "hf spaces wait",
+            "hf spaces logs $spaceId --build",
+            "hf spaces logs $spaceId --tail 100",
             "Deployment was uploaded, but the Space did not reach RUNNING",
             "git -C $spaceDir push",
             "app.py",
