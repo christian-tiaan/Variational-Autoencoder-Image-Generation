@@ -149,7 +149,7 @@ def generate_images(
         except Exception as exc:
             raise gr.Error(
                 "Image generation failed temporarily. Please retry with a simpler prompt "
-                "or a smaller image size."
+                "or a smaller image size and one variation."
             ) from exc
         if not result.images:
             raise gr.Error("The model returned no image. Please try again.")
