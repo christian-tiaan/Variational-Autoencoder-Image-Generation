@@ -50,8 +50,8 @@ When the script finishes, open the Space URL it prints. If it reports that the S
 1. Open the Space's **Settings → Hardware** and verify that ZeroGPU is selected. README metadata cannot activate ZeroGPU hardware by itself.
 2. Open the **Logs** tab and wait for dependencies to install and SDXL-Turbo weights to download. The first startup can take longer than later restarts.
 3. Open the app and test with a simple prompt such as: `A red ceramic coffee mug on a wooden table, soft natural window light`.
-4. Start with **Square (1:1)** and **one variation**. Test larger output sizes only after the first image succeeds.
-5. If the build fails, inspect the Space build/runtime logs before changing dependency versions.
+4. Start with **Standard square (512×512)** and **one variation**. Test the larger social and poster formats only after the first image succeeds.
+5. If the build fails, inspect the Space build/runtime logs before changing dependency versions. After the first image succeeds, test each larger format individually; shared GPU capacity and account quota can vary.
 
 ## Important limitations
 
