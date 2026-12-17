@@ -167,7 +167,7 @@ def generate_images(
         except torch.cuda.OutOfMemoryError as exc:
             raise gr.Error(
                 "The free GPU ran out of memory for this image size. "
-                "Try Square (1:1), generate one image, or retry later."
+                "Try Standard square (512×512), generate one image, or retry later."
             ) from exc
         except Exception as exc:
             raise gr.Error(
