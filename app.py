@@ -110,6 +110,11 @@ def generate_images(
         raise gr.Error("Choose 1 or 2 variations to stay within the free GPU time limit.")
     if aspect_ratio not in ASPECT_RATIOS:
         raise gr.Error("Choose a supported aspect ratio.")
+    if count == 2 and aspect_ratio == "Large square (1024)":
+        raise gr.Error(
+            "Two 1024×1024 images may exceed the free GPU time limit. "
+            "Choose one variation or use a smaller image size."
+        )
     if (
         isinstance(seed, bool)
         or not isinstance(seed, (int, float))
