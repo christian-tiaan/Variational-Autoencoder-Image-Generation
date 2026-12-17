@@ -96,6 +96,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
             "--type space",
             "--space-sdk gradio",
             "--flavor zero-a10g",
+            "hf spaces settings $spaceId --hardware zero-a10g",
             "--private",
             "hf spaces wait",
             "git -C $spaceDir push",
