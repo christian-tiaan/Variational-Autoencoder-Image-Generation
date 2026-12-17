@@ -20,6 +20,9 @@ ASPECT_RATIOS = {
     "Poster portrait (3:4) · 768×1024": (768, 1024),
     "Landscape / LinkedIn (16:9) · 1024×576": (1024, 576),
     "Landscape (3:2) · 960×640": (960, 640),
+    "Social landscape (1.91:1) · 1024×536": (1024, 536),
+    "Pinterest pin (2:3) · 688×1024": (688, 1024),
+    "A4-style poster (approx. 1:1.414) · 720×1024": (720, 1024),
     "Standard square (512×512)": (512, 512),
 }
 IMAGE_TYPES = {
@@ -239,6 +242,8 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
                     ["A bold abstract AI technology campaign visual with empty space for a headline", "Poster / social media", "Digital art", "Warm sunset", "", 1, "Social story / reel (9:16) · 576×1024", -1],
                     ["A clean visual explaining the water cycle using simple symbols", "Diagram / infographic artwork", "Vector illustration", "Cool ocean", "", 1, "Landscape / LinkedIn (16:9) · 1024×576", -1],
                     ["A friendly red panda sitting among autumn leaves", "Animals / wildlife", "Digital art", "Warm sunset", "", 1, "Poster portrait (3:4) · 768×1024", -1],
+                    ["Minimal botanical art with a clear blank headline area, elegant green leaves and warm paper texture", "Poster / social media", "Digital art", "Nature green", "", 1, "Pinterest pin (2:3) · 688×1024", -1],
+                    ["Clean editorial event poster artwork with generous empty space for event details", "Poster / social media", "Minimalist", "Luxury", "", 1, "A4-style poster (approx. 1:1.414) · 720×1024", -1],
                     ["Elegant botanical repeating pattern with fine leaves", "Pattern / texture", "Watercolor", "Nature green", "", 1, "Standard square (512×512)", -1],
                 ],
                 inputs=[prompt, image_type, image_style, color_palette, custom_color, count, aspect_ratio, seed],
@@ -270,7 +275,7 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
         wallpaper, fantasy and educational illustration workflows. Image models can still make
         mistakes in fine details, hands, logos and written text; add final typography in a design tool.
         Social formats include square posts, 4:5 portrait posts, 9:16 stories/reels, 3:4 posters and
-        16:9 landscape artwork. Larger canvases may take longer and do not guarantee more detail.
+        16:9 landscape artwork, 1.91:1 landscape posts, 2:3 Pinterest-style pins and A4-proportion posters. Larger canvases may take longer and do not guarantee more detail.
         Free ZeroGPU usage is shared and quota-limited.
         """
     )
