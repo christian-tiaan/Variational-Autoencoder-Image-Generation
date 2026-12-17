@@ -80,7 +80,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           data = Path("/tmp/generated/prompt.png").read_bytes()
-          assert data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+          assert data.startswith(b"\x89PNG\r\n\x1a\n")
           assert len(data) > 100
           print(f"Prompt route: valid sneaker PNG ({len(data)} bytes)")
           PY
