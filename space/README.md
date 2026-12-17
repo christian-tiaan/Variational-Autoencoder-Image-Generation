@@ -43,7 +43,7 @@ These are prompt presets, not separate models. Results depend on the prompt and 
 - Choose a visual style: photorealistic, digital art, 3D render, watercolor, anime, minimalist, oil painting, cinematic, vector illustration or pixel art.
 - Choose colors: automatic varied palettes, vibrant rainbow, warm sunset, cool ocean, nature green, pastel, earth tones, luxury, monochrome, black-and-white or a custom color name/hex value.
 - Generate 1–2 variations with different random seeds.
-- Choose ready-made social and poster formats: 1:1 square post (1024×1024), 4:5 portrait post (768×960), 9:16 story/reel (576×1024), 3:4 portrait poster (768×1024), 16:9 landscape / LinkedIn artwork (1024×576), 3:2 landscape (960×640), or a smaller 512×512 square for lighter requests.
+- Choose ready-made social and poster formats: 1:1 square post (1024×1024), 4:5 portrait post (768×960), 9:16 story/reel (576×1024), 3:4 portrait poster (768×1024), 16:9 landscape / LinkedIn artwork (1024×576), 3:2 landscape (960×640), 1.91:1 landscape post (1024×536), 2:3 Pinterest-style pin (688×1024), A4-proportion poster (720×1024), or a smaller 512×512 square for lighter requests.
 - Poster prompts reserve clean space for later text and discourage generated lettering; add final headlines, logos and precise brand typography in a design editor.
 - Download each generated image at its original dimensions or open it fullscreen.
 
