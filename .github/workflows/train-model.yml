@@ -1,6 +1,9 @@
 name: Train and publish Fashion-MNIST model
 
 on:
+  push:
+    paths:
+      - ".github/workflows/train-model.yml"
   workflow_dispatch:
     inputs:
       epochs:
@@ -43,7 +46,7 @@ jobs:
 
       - name: Train Fashion-MNIST unified VAE
         run: |
-          python unified_autoencoder.py --dataset fashion --epochs "${{ inputs.epochs }}" --seed "${{ inputs.seed }}" --cpu --output-dir outputs
+          python unified_autoencoder.py --dataset fashion --epochs "${{ inputs.epochs || '5' }}" --seed "${{ inputs.seed || '42' }}" --cpu --output-dir outputs
 
       - name: Verify checkpoint metadata
         run: |
