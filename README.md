@@ -14,14 +14,17 @@ pinned: false
 A general-purpose prompt-to-image demo powered by Stability AI SDXL-Turbo on Hugging Face ZeroGPU.
 
 - Prompt-based image generation, not restricted to Fashion-MNIST categories.
-- Select 512×512, 768×768, or 1024×1024 square output.
-- Select 1–4 inference steps; 4 is the default for improved results.
+- Select 512×512, 768×768, or 1024×1024 square output; **1024×1024 is the default**.
+- Select 1–4 inference steps; 4 is the default.
+- The generated image panel includes download and fullscreen controls so the original PNG can be saved and viewed larger.
 - No paid inference API key is required.
 - Free ZeroGPU usage is quota-limited and may queue.
 
 ## Image quality and resolution
 
-The app uses the larger SDXL-Turbo model rather than the smaller SD-Turbo model. The model's recommended size is 512×512 for best quality. The 768×768 and 1024×1024 options create larger images, but the official Diffusers guidance warns that quality can degrade at larger sizes. Four inference steps can improve results compared with one step. Larger resolutions also consume more GPU time and may be slower or exceed shared GPU limits.
+The app uses SDXL-Turbo rather than the smaller SD-Turbo model. The 1024×1024 setting creates a larger output file, but more pixels do not guarantee more fine detail. The SDXL-Turbo model card recommends 512×512 for its baseline quality; larger sizes may show quality degradation and consume more GPU time. Use 4 inference steps for the best result available from this fast model. The download control saves the generated image at its actual output dimensions rather than the preview's display size.
+
+The original Fashion-MNIST VAE in the main project is trained on 28×28 grayscale clothing images. It cannot produce detailed high-resolution artwork simply by enlarging those outputs. This separate SDXL-Turbo Space is the general topic-to-image path.
 
 ## Model and attribution
 
