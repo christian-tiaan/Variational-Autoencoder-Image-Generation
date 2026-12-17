@@ -113,7 +113,7 @@ def generate_images(
     if (
         isinstance(seed, bool)
         or not isinstance(seed, (int, float))
-        or not math.isfinite(seed)
+        or (isinstance(seed, float) and not math.isfinite(seed))
         or int(seed) != seed
         or seed < -1
         or seed > 2**31 - 2
