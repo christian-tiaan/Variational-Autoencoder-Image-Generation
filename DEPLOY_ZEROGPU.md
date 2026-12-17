@@ -42,7 +42,7 @@ When the script finishes, open the Space URL it prints. If it reports that the S
 1. Open the Hugging Face website and create a new Space.
 2. Choose **Gradio** as the SDK and select **ZeroGPU** hardware.
 3. Choose private or public visibility as required.
-4. Open the Space's **Files** tab and upload these files from the GitHub branch root: `app.py`, `requirements.txt`, and `README.md`.
+4. Open the Space's **Files** tab and upload `app.py` and `requirements.txt` from the GitHub branch root, plus `space/README.md` as the Space repository file named `README.md`.
 5. Commit the upload and wait for the build.
 
 ## After the upload
