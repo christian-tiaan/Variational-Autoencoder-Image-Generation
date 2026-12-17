@@ -68,6 +68,12 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("fine-tune model weights", SOURCE)
         self.assertIn("Powered by Stability AI", SOURCE)
 
+    def test_generation_errors_are_user_friendly(self):
+        self.assertIn("torch.cuda.OutOfMemoryError", SOURCE)
+        self.assertIn("free GPU ran out of memory", SOURCE)
+        self.assertIn("Image generation failed temporarily", SOURCE)
+        self.assertIn("if not result.images", SOURCE)
+
 
 if __name__ == "__main__":
     unittest.main()
