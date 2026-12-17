@@ -70,6 +70,38 @@ _class_model: Any = None
 _class_checkpoint_error: str | None = None
 
 
+from prompt_categories import resolve_prompt
+
+
+@app.post("/generate/prompt")
+def generate_from_prompt(prompt: str, count: int = 1):
+    """Generate from a supported clothing prompt via category-conditioned VAE."""
+    if count < 1 or count > 16:
+        raise HTTPException(status_code=400, detail="count must be between 1 and 16.")
+    try:
+        class_id, class_name = resolve_prompt(prompt)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    model = load_class_conditional_model()
+    import torch
+    labels = torch.full((count,), class_id, dtype=torch.long)
+    with torch.inference_mode():
+        images = model.generate(labels).cpu().numpy()
+    images = (images.clip(0.0, 1.0) * 255).astype("uint8")
+    rows = (count + 3) // 4
+    grid = Image.new("L", (min(count, 4) * 28, rows * 28))
+    for index, item in enumerate(images):
+        grid.paste(Image.fromarray(item[0], mode="L"), ((index % 4) * 28, (index // 4) * 28))
+    output = io.BytesIO()
+    grid.save(output, format="PNG")
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="image/png",
+        headers={"Cache-Control": "no-store", "X-Synvoraith-Resolved-Category": class_name},
+    )
+
+
 def ensure_class_checkpoint() -> bool:
     """Download the separate class model only when a pinned SHA-256 is configured."""
     global _class_checkpoint_error
