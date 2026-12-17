@@ -43,6 +43,10 @@ class ZeroGPUAppContractTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertIn(value, SOURCE)
 
+    def test_rejects_two_large_square_images_on_free_gpu(self):
+        self.assertIn('count == 2 and aspect_ratio == "Large square (1024)"', SOURCE)
+        self.assertIn("Two 1024×1024 images may exceed the free GPU time limit", SOURCE)
+
     def test_gallery_has_download_and_fullscreen(self):
         self.assertIn("gr.Gallery(", SOURCE)
         self.assertIn("show_download_button=True", SOURCE)
