@@ -1,0 +1,49 @@
+"""Conservative text-to-Fashion-MNIST category routing.
+
+This is keyword routing to the existing class-conditioned model, not a general
+natural-language image model. Unknown or mixed-category prompts are rejected.
+"""
+import re
+
+CATEGORY_TERMS = {
+    0: ("t-shirt", "t shirt", "tee", "tee shirt", "top", "tshirt"),
+    1: ("trouser", "trousers", "pants", "pant", "jeans", "leggings"),
+    2: ("pullover", "sweater", "jumper", "sweatshirt", "hoodie"),
+    3: ("dress", "gown"),
+    4: ("coat", "jacket", "overcoat"),
+    5: ("sandal", "sandals", "flip flop", "flip-flop"),
+    6: ("shirt", "button down", "blouse"),
+    7: ("sneaker", "sneakers", "trainer", "trainers", "running shoe", "running shoes"),
+    8: ("bag", "handbag", "purse", "backpack", "rucksack"),
+    9: ("ankle boot", "ankle boots", "boot", "boots"),
+}
+
+CLASS_NAMES = {
+    0: "T-shirt/top", 1: "Trouser", 2: "Pullover", 3: "Dress",
+    4: "Coat", 5: "Sandal", 6: "Shirt", 7: "Sneaker", 8: "Bag", 9: "Ankle boot",
+}
+
+
+def resolve_prompt(prompt: str) -> tuple[int, str]:
+    """Resolve one supported clothing category; reject unsupported/ambiguous text."""
+    cleaned = " ".join(prompt.lower().strip().split())
+    if not cleaned or len(cleaned) > 120:
+        raise ValueError("Enter a prompt between 1 and 120 characters.")
+    padded = f" {cleaned} "
+    matches = []
+    for class_id, terms in CATEGORY_TERMS.items():
+        for term in terms:
+            if f" {term} " in padded:
+                matches.append((len(term), class_id, term))
+    if not matches:
+        raise ValueError(
+            "This prototype supports Fashion-MNIST clothing categories only: "
+            "tops, trousers, pullovers, dresses, coats, sandals, shirts, sneakers, bags, and ankle boots."
+        )
+    longest = max(item[0] for item in matches)
+    best = {(class_id, term) for size, class_id, term in matches if size == longest}
+    class_ids = {class_id for class_id, _ in best}
+    if len(class_ids) != 1:
+        raise ValueError("Your prompt matches more than one clothing category. Please describe just one.")
+    class_id = next(iter(class_ids))
+    return class_id, CLASS_NAMES[class_id]
