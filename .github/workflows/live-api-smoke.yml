@@ -1,0 +1,81 @@
+name: Live API smoke test
+
+on:
+  push:
+    paths:
+      - ".github/workflows/live-api-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Wait for the free API to wake up
+        env:
+          API_URL: https://synvoraith-unified-autoencoder-api.onrender.com
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --silent --show-error --fail "$API_URL/health" >/tmp/health.json; then
+              cat /tmp/health.json
+              exit 0
+            fi
+            echo "API not ready yet (attempt $attempt/30)"
+            sleep 10
+          done
+          echo "API did not become healthy"
+          exit 1
+
+      - name: Verify both model readiness endpoints
+        env:
+          API_URL: https://synvoraith-unified-autoencoder-api.onrender.com
+        run: |
+          curl --silent --show-error --fail "$API_URL/model/status" | tee /tmp/base-status.json
+          curl --silent --show-error --fail "$API_URL/class-conditional/status" | tee /tmp/class-status.json
+          python - <<'PY'
+          import json
+          with open("/tmp/base-status.json") as f:
+              base = json.load(f)
+          with open("/tmp/class-status.json") as f:
+              conditional = json.load(f)
+          assert base["available"] and base["loaded"], base
+          assert conditional["available"], conditional
+          assert len(conditional["classes"]) == 10, conditional
+          print("Both model checkpoints are available; base model loaded.")
+          PY
+
+      - name: Generate one image for every Fashion-MNIST category
+        env:
+          API_URL: https://synvoraith-unified-autoencoder-api.onrender.com
+        run: |
+          mkdir -p /tmp/generated
+          for class_id in $(seq 0 9); do
+            output="/tmp/generated/class-${class_id}.png"
+            curl --silent --show-error --fail --retry 3 --retry-delay 3 \
+              --get --data-urlencode "class_id=${class_id}" --data-urlencode "count=1" \
+              -X POST "$API_URL/generate/class-conditional" -o "$output"
+            python - "$output" "$class_id" <<'PY'
+          import pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          data = path.read_bytes()
+          assert data.startswith(b"\x89PNG\r\n\x1a\n"), f"Class {sys.argv[2]} did not return PNG data"
+          assert len(data) > 100, f"Class {sys.argv[2]} image is unexpectedly small"
+          print(f"Class {sys.argv[2]}: valid PNG ({len(data)} bytes)")
+          PY
+          done
+
+      - name: Verify the original generator remains functional
+        env:
+          API_URL: https://synvoraith-unified-autoencoder-api.onrender.com
+        run: |
+          curl --silent --show-error --fail --get --data-urlencode "count=2" \
+            -X POST "$API_URL/generate" -o /tmp/generated/original.png
+          python - <<'PY'
+          from pathlib import Path
+          data = Path("/tmp/generated/original.png").read_bytes()
+          assert data.startswith(b"\x89PNG\r\n\x1a\n")
+          print(f"Original generator: valid PNG ({len(data)} bytes)")
+          PY
