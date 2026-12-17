@@ -16,7 +16,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
             "Food photography", "Landscape / nature", "Architecture / interiors",
             "Vehicles / transport", "Fashion / apparel", "Logo / brand concept",
             "Icon / sticker", "Poster / social media", "Book cover / album art",
-            "Wallpaper / background", "Fantasy / concept art", "Educational illustration",
+            "Wallpaper / background", "Fantasy / concept art", "Educational illustration",\n            "Technical / scientific concept", "Diagram / infographic artwork",\n            "YouTube / video thumbnail", "Game asset / character",\n            "Pattern / texture", "Greeting card / invitation", "Travel / destination concept",
         ):
             with self.subTest(category=category):
                 self.assertIn(category, SOURCE)
