@@ -35,7 +35,14 @@ If creation fails, read the CLI error and check your account's current ZeroGPU e
 
 ### Build and Runtime logs
 
-When the script finishes, open the Space URL it prints. If it reports that the Space did not reach RUNNING, the script now prints the Build logs and the last 100 lines of Runtime logs automatically. You can also retrieve them later with `hf spaces logs YOUR_HF_USERNAME/synvoraith-text-to-image --build` and `hf spaces logs YOUR_HF_USERNAME/synvoraith-text-to-image --tail 100`. These commands show the build and runtime logs respectively; inspect the first relevant error before changing dependencies.
+When the script finishes, open the Space URL it prints. If it reports that the Space did not reach RUNNING, the script now prints the Build logs and the last 100 lines of Runtime logs automatically. You can also retrieve them later with:
+
+```powershell
+hf spaces logs YOUR_HF_USERNAME/synvoraith-text-to-image --build
+hf spaces logs YOUR_HF_USERNAME/synvoraith-text-to-image --tail 200
+```
+
+The first build error is usually more useful than later cascading errors. Runtime logs help confirm that the model finished loading and reveal CUDA, PyTorch, dependency, or memory problems.
 
 ## Option B — browser-only upload
 
@@ -45,13 +52,27 @@ When the script finishes, open the Space URL it prints. If it reports that the S
 4. Open the Space's **Files** tab and upload `app.py` and `requirements.txt` from the GitHub branch root, plus `space/README.md` as the Space repository file named `README.md`.
 5. Commit the upload and wait for the build.
 
-## After the upload
+## After the upload — verify the live Space
 
-1. Open the Space's **Settings → Hardware** and verify that ZeroGPU is selected. README metadata cannot activate ZeroGPU hardware by itself.
-2. Open the **Logs** tab and wait for dependencies to install and SDXL-Turbo weights to download. The first startup can take longer than later restarts.
-3. Open the app and test with a simple prompt such as: `A red ceramic coffee mug on a wooden table, soft natural window light`.
-4. Start with **Standard square (512×512)** and **one variation**. Test the larger social and poster formats only after the first image succeeds.
-5. If the build fails, inspect the Space build/runtime logs before changing dependency versions. After the first image succeeds, test each larger format individually; shared GPU capacity and account quota can vary.
+Do not treat a successful build or a RUNNING label by itself as proof that image generation works. Run these checks in PowerShell, replacing YOUR_HF_USERNAME if necessary:
+
+```powershell
+$space = "YOUR_HF_USERNAME/synvoraith-text-to-image"
+hf spaces wait $space --timeout 20m
+hf spaces info $space --expand runtime
+hf spaces logs $space --tail 200
+hf spaces zero-gpu quota
+```
+
+Confirm all of the following:
+
+1. The runtime stage is **RUNNING** and the active hardware is **ZeroGPU** (not `cpu-basic`). If the runtime shows the wrong hardware, open **Settings → Hardware**, select ZeroGPU, and wait for the Space to restart.
+2. The runtime log shows the SDXL-Turbo pipeline completing its initial model load. Investigate import errors, CUDA errors, CPU fallback, dtype changes, or out-of-memory messages before testing.
+3. The quota command shows remaining GPU time. A request can be queued or rejected when your personal quota is exhausted or shared capacity is busy.
+4. Open the app URL in a browser. Generate one image using a short prompt, **Standard square (512×512)**, and **one variation**. Confirm the returned image opens in the Gallery and can be downloaded.
+5. Only after the 512×512 test succeeds, try one larger format at a time. Check the downloaded image's actual pixel dimensions; the app requests the selected dimensions from the model, but runtime verification is still required.
+
+For a deeper API smoke test, Hugging Face recommends using `gradio_client.Client.view_api()` to discover the Space's actual endpoint and input schema before calling it. Do not guess an endpoint name or argument order. Keep the Space runtime logs open while making the test request so failures are visible.
 
 ## Important limitations
 
@@ -63,3 +84,5 @@ When the script finishes, open the Space URL it prints. If it reports that the S
 Official references:
 - [Create and manage Spaces](https://huggingface.co/docs/hub/spaces-overview)
 - [ZeroGPU documentation](https://huggingface.co/docs/hub/spaces-zerogpu)
+- [Hugging Face CLI — Space runtime, logs, and quota](https://huggingface.co/docs/huggingface_hub/en/guides/cli)
+- [Spaces as API endpoints — gradio_client](https://huggingface.co/docs/hub/en/spaces-api-endpoints)
