@@ -93,7 +93,7 @@ def load_model():
         )
     try:
         import torch
-        from unified_autoencoder import VariationalDenoisingAutoencoder
+        from model_architecture import VariationalDenoisingAutoencoder
 
         _device = torch.device("cpu")
         payload = torch.load(CHECKPOINT, map_location=_device, weights_only=True)
