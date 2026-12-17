@@ -74,6 +74,25 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("Image generation failed temporarily", SOURCE)
         self.assertIn("if not result.images", SOURCE)
 
+    def test_windows_deployment_script_uses_zero_gpu_and_keeps_auth_local(self):
+        script = Path("scripts/deploy-huggingface-space.ps1").read_text(encoding="utf-8")
+        for value in (
+            "hf auth whoami",
+            "--type space",
+            "--space-sdk gradio",
+            "--flavor zero-a10g",
+            "--private",
+            "hf spaces wait",
+            "git push",
+            "app.py",
+            "requirements.txt",
+            "README.md",
+        ):
+            with self.subTest(value=value):
+                self.assertIn(value, script)
+        self.assertNotIn("hf_", script)
+        self.assertIn("hf auth login", script)
+
 
 if __name__ == "__main__":
     unittest.main()
