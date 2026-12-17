@@ -34,6 +34,13 @@ IMAGE_TYPES = {
     "Wallpaper / background": "high-quality seamless-feeling background artwork, balanced composition, no text, suitable as a digital wallpaper",
     "Fantasy / concept art": "imaginative cinematic concept art, rich worldbuilding, intricate environment detail",
     "Educational illustration": "clear explanatory illustration, organized visual elements, simple readable composition, no tiny text",
+    "Technical / scientific concept": "scientific concept visualization, clear structure, accurate-looking components, clean educational composition, avoid tiny labels",
+    "Diagram / infographic artwork": "well-organized infographic-style visual, clear grouping, balanced layout, simple visual symbols, leave text areas blank for later editing",
+    "YouTube / video thumbnail": "bold high-contrast video thumbnail artwork, expressive focal subject, clear visual hierarchy, readable at small size, no generated lettering",
+    "Game asset / character": "original game concept asset, distinctive silhouette, polished character or environment design, production concept art",
+    "Pattern / texture": "high-quality repeating pattern or material texture, consistent visual rhythm, seamless-looking surface",
+    "Greeting card / invitation": "elegant greeting card artwork, decorative composition, intentional empty space for custom wording",
+    "Travel / destination concept": "evocative travel destination image, atmospheric location details, professional tourism photography",
 }
 COLOR_PALETTES = {
     "Auto - varied colors": [
