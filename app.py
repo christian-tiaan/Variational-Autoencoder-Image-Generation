@@ -234,7 +234,7 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
             seed = gr.Number(value=-1, precision=0, minimum=-1, maximum=2**31 - 2, label="Seed (-1 for random results)")
             gr.Examples(
                 examples=[
-                    ["Luxury glass perfume bottle on a sandstone pedestal", "Product photography", "Photorealistic", "Luxury", "", 1, "Square (1:1)", -1],
+                    ["Luxury glass perfume bottle on a sandstone pedestal", "Product photography", "Photorealistic", "Luxury", "", 1, "Social post square (1:1) · 1024×1024", -1],
                     ["Minimal premium product campaign poster for a sustainable skincare brand, blank headline area at top", "Poster / social media", "Photorealistic", "Nature green", "", 1, "Social post portrait (4:5) · 768×960", -1],
                     ["A bold abstract AI technology campaign visual with empty space for a headline", "Poster / social media", "Digital art", "Warm sunset", "", 1, "Social story / reel (9:16) · 576×1024", -1],
                     ["A clean visual explaining the water cycle using simple symbols", "Diagram / infographic artwork", "Vector illustration", "Cool ocean", "", 1, "Landscape / LinkedIn (16:9) · 1024×576", -1],
