@@ -62,6 +62,14 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("aspect_ratio not in ASPECT_RATIOS", SOURCE)
         self.assertIn("guidance_scale=0.0", SOURCE)
 
+    def test_seed_is_bounded_and_rejects_invalid_values(self):
+        self.assertIn("math.isfinite(seed)", SOURCE)
+        self.assertIn("int(seed) != seed", SOURCE)
+        self.assertIn("seed < -1", SOURCE)
+        self.assertIn("seed > 2**31 - 2", SOURCE)
+        self.assertIn("minimum=-1", SOURCE)
+        self.assertIn("maximum=2**31 - 2", SOURCE)
+
     def test_discloses_pretrained_model_and_attribution(self):
         self.assertIn("pretrained model", SOURCE)
         self.assertIn("does", SOURCE)
