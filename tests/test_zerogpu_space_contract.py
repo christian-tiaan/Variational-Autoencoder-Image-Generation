@@ -10,20 +10,25 @@ class ZeroGPUAppContractTests(unittest.TestCase):
     def test_uses_sdxl_turbo(self):
         self.assertIn('MODEL_ID = "stabilityai/sdxl-turbo"', SOURCE)
 
-    def test_supports_three_resolutions_and_defaults_to_1024(self):
-        self.assertIn("SUPPORTED_SIZES = {512:", SOURCE)
-        self.assertIn("768: (768, 768)", SOURCE)
+    def test_has_multiple_styles_and_color_palettes(self):
+        self.assertIn('"Photorealistic"', SOURCE)
+        self.assertIn('"3D render"', SOURCE)
+        self.assertIn('"Auto - varied colors"', SOURCE)
+        self.assertIn('"Custom color"', SOURCE)
+
+    def test_supports_multiple_variations_and_resolutions(self):
+        self.assertIn("count not in (1, 2, 3)", SOURCE)
         self.assertIn("1024: (1024, 1024)", SOURCE)
         self.assertIn("value=1024", SOURCE)
 
-    def test_large_preview_and_original_download_are_enabled(self):
-        self.assertIn("height=900", SOURCE)
+    def test_gallery_has_download_and_fullscreen(self):
+        self.assertIn("gr.Gallery(", SOURCE)
         self.assertIn("show_download_button=True", SOURCE)
         self.assertIn("show_fullscreen_button=True", SOURCE)
 
     def test_generation_is_zero_gpu_decorated(self):
         functions = [node for node in TREE.body if isinstance(node, ast.FunctionDef)]
-        target = next(node for node in functions if node.name == "generate_image")
+        target = next(node for node in functions if node.name == "generate_images")
         decorators = [ast.unparse(item) for item in target.decorator_list]
         self.assertTrue(any(item.startswith("spaces.GPU") for item in decorators))
 
@@ -33,7 +38,9 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("resolution not in SUPPORTED_SIZES", SOURCE)
         self.assertIn("guidance_scale=0.0", SOURCE)
 
-    def test_attribution_is_visible(self):
+    def test_discloses_pretrained_model_not_per_request_training(self):
+        self.assertIn("does not", SOURCE)
+        self.assertIn("fine-tune model weights", SOURCE)
         self.assertIn("Powered by Stability AI", SOURCE)
 
 
