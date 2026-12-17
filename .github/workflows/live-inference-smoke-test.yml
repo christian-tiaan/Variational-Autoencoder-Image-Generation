@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - ".github/workflows/live-inference-smoke-test.yml"
+      - "api/app.py"
+      - "api/model_architecture.py"
   workflow_dispatch:
 
 permissions:
