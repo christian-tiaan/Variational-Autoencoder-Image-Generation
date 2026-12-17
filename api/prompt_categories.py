@@ -40,9 +40,7 @@ def resolve_prompt(prompt: str) -> tuple[int, str]:
             "This prototype supports Fashion-MNIST clothing categories only: "
             "tops, trousers, pullovers, dresses, coats, sandals, shirts, sneakers, bags, and ankle boots."
         )
-    longest = max(item[0] for item in matches)
-    best = {(class_id, term) for size, class_id, term in matches if size == longest}
-    class_ids = {class_id for class_id, _ in best}
+    class_ids = {class_id for _, class_id, _ in matches}
     if len(class_ids) != 1:
         raise ValueError("Your prompt matches more than one clothing category. Please describe just one.")
     class_id = next(iter(class_ids))
