@@ -1,0 +1,146 @@
+"""Small FastAPI inference service for the unified autoencoder.
+
+The service remains useful before training: /health and /model/status work,
+while inference routes return HTTP 503 until a compatible checkpoint exists.
+"""
+from __future__ import annotations
+
+import io
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+CHECKPOINT = Path(os.getenv("MODEL_CHECKPOINT", str(ROOT / "outputs" / "variational_denoising_autoencoder.pth")))
+ALLOWED_ORIGINS = [
+    item.strip()
+    for item in os.getenv(
+        "CORS_ORIGINS",
+        "https://synvoraith-unified-autoencoder.onrender.com,http://localhost:8000",
+    ).split(",")
+    if item.strip()
+]
+
+app = FastAPI(
+    title="Synvoraith Unified Autoencoder API",
+    version="0.1.0",
+    description="Inference API for image generation and denoising. Model inference is enabled only when a trained checkpoint is configured.",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+_model: Any = None
+_device: Any = None
+_checkpoint_error: str | None = None
+
+
+def load_model():
+    global _model, _device, _checkpoint_error
+    if _model is not None:
+        return _model
+    if not CHECKPOINT.is_file():
+        raise HTTPException(
+            status_code=503,
+            detail="Model checkpoint is not installed yet. Train and configure a compatible checkpoint before using inference.",
+        )
+    try:
+        import torch
+        from unified_autoencoder import VariationalDenoisingAutoencoder
+
+        _device = torch.device("cpu")
+        payload = torch.load(CHECKPOINT, map_location=_device, weights_only=True)
+        latent_dim = int(payload.get("latent_dim", 16))
+        model = VariationalDenoisingAutoencoder(latent_dim=latent_dim)
+        model.load_state_dict(payload["model_state_dict"])
+        model.to(_device)
+        model.eval()
+        _model = model
+        _checkpoint_error = None
+        return _model
+    except HTTPException:
+        raise
+    except Exception as exc:
+        _checkpoint_error = f"{type(exc).__name__}: {exc}"
+        raise HTTPException(status_code=503, detail="The configured checkpoint could not be loaded. Check model compatibility and service logs.") from exc
+
+
+@app.get("/")
+def root():
+    return {"service": "Synvoraith Unified Autoencoder API", "docs": "/docs", "health": "/health"}
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "unified-autoencoder-api"}
+
+
+@app.get("/model/status")
+def model_status():
+    return {
+        "available": CHECKPOINT.is_file(),
+        "loaded": _model is not None,
+        "checkpoint_configured": bool(os.getenv("MODEL_CHECKPOINT")),
+        "checkpoint_path_exists": CHECKPOINT.is_file(),
+        "message": (
+            "Trained checkpoint detected; first inference will validate compatibility."
+            if CHECKPOINT.is_file()
+            else "API is online; trained model checkpoint has not been installed."
+        ),
+    }
+
+
+@app.post("/generate")
+def generate(count: int = 1):
+    if count < 1 or count > 16:
+        raise HTTPException(status_code=400, detail="count must be between 1 and 16.")
+    model = load_model()
+    import torch
+    from torchvision.utils import save_image
+
+    with torch.inference_mode():
+        images = model.generate(count, device=_device).cpu()
+    output = io.BytesIO()
+    save_image(images, output, nrow=min(count, 4), format="PNG")
+    output.seek(0)
+    return StreamingResponse(output, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/denoise")
+async def denoise(file: UploadFile = File(...)):
+    if file.content_type not in {"image/png", "image/jpeg", "image/webp", "image/bmp"}:
+        raise HTTPException(status_code=415, detail="Upload a PNG, JPEG, WEBP, or BMP image.")
+    raw = await file.read()
+    if len(raw) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image must be 5 MB or smaller.")
+    try:
+        image = Image.open(io.BytesIO(raw)).convert("L").resize((28, 28))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.") from exc
+
+    model = load_model()
+    import numpy as np
+    import torch
+    from torchvision.utils import save_image
+
+    array = np.asarray(image, dtype="float32") / 255.0
+    tensor = torch.from_numpy(array).unsqueeze(0).unsqueeze(0).to(_device)
+    with torch.inference_mode():
+        result = model.denoise(tensor).cpu()
+    output = io.BytesIO()
+    save_image(result, output, format="PNG")
+    output.seek(0)
+    return StreamingResponse(output, media_type="image/png", headers={"Cache-Control": "no-store"})
