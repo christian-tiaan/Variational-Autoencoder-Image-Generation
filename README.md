@@ -58,10 +58,7 @@ Powered by Stability AI's [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-t
 
 ## Deployment
 
-1. Create a new Hugging Face Space using the Gradio SDK and ZeroGPU hardware.
-2. Upload the files from this branch to the Space repository (or import this repository and select this branch if supported).
-3. Wait for the Space to build and download SDXL-Turbo weights on first startup.
-4. Try a prompt such as "premium glass perfume bottle on a warm sandstone pedestal", choose Product photography, and compare styles and colors.
+Follow the [step-by-step ZeroGPU deployment guide](DEPLOY_ZEROGPU.md). It creates a separate Gradio Space, selects ZeroGPU hardware, and uploads only the three required app files. The README metadata also sets Python 3.12 and allows extra startup time for the initial model download.
 
 Free ZeroGPU usage is shared and quota-limited. Requests may queue or become temporarily unavailable. Generating multiple images takes longer than generating one.
 
