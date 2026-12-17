@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - ".github/workflows/live-api-smoke.yml"
+      - "api/**"
+      - "tests/test_prompt_generation.py"
   workflow_dispatch:
 
 permissions:
@@ -66,6 +68,22 @@ jobs:
           print(f"Class {sys.argv[2]}: valid PNG ({len(data)} bytes)")
           PY
           done
+
+      - name: Verify constrained prompt generation
+        env:
+          API_URL: https://synvoraith-unified-autoencoder-api.onrender.com
+        run: |
+          curl --silent --show-error --fail --dump-header /tmp/prompt-headers.txt \
+            --get --data-urlencode "prompt=a pair of running shoes" --data-urlencode "count=2" \
+            -X POST "$API_URL/generate/prompt" -o /tmp/generated/prompt.png
+          grep -qi "x-synvoraith-resolved-category: Sneaker" /tmp/prompt-headers.txt
+          python - <<'PY'
+          from pathlib import Path
+          data = Path("/tmp/generated/prompt.png").read_bytes()
+          assert data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+          assert len(data) > 100
+          print(f"Prompt route: valid sneaker PNG ({len(data)} bytes)")
+          PY
 
       - name: Verify the original generator remains functional
         env:
