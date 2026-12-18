@@ -66,7 +66,7 @@ def render_text_overlay(image, headline="", subheading="", brand_name="", call_t
     base = image.convert("RGBA")
     width, height = base.size
     margin = max(20, int(width * 0.055))
-    panel_height = int(height * 0.38)
+    panel_height = int(height * 0.46)
     panel_top = height - panel_height
     panel_color = (0, 0, 0, 178) if text_color == "White" else (255, 255, 255, 220)
     ink = (255, 255, 255, 255) if text_color == "White" else (20, 20, 20, 255)
@@ -81,9 +81,9 @@ def render_text_overlay(image, headline="", subheading="", brand_name="", call_t
     draw = ImageDraw.Draw(overlay)
     content_width = width - (margin * 2)
     y = panel_top + max(18, int(height * 0.035))
-    headline_size = max(24, int(width * 0.065))
-    body_size = max(16, int(width * 0.032))
-    small_size = max(14, int(width * 0.025))
+    headline_size = max(22, int(min(width, height) * 0.055))
+    body_size = max(15, int(min(width, height) * 0.028))
+    small_size = max(13, int(min(width, height) * 0.022))
 
     if headline:
         font = _font(headline_size, bold=True)
