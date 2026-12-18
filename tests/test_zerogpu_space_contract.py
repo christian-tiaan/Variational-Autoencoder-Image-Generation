@@ -215,7 +215,13 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("hf auth login", script)
         self.assertIn('Join-Path (Join-Path $workRoot $HfUsername) $SpaceName', script)
         self.assertIn('Split-Path -Parent $spaceDir', script)
-        self.assertIn("$HfUsername -notmatch '^[A-Za-z0-9-]+
+        self.assertIn("$HfUsername -notmatch '^[A-Za-z0-9-]+$'", script)
+        self.assertIn('$spaceId = "$HfUsername/$SpaceName"', script)
+        self.assertLess(script.index("$HfUsername = $authenticatedUsername"),
+                        script.index('$spaceId = "$HfUsername/$SpaceName"'))
+        self.assertEqual(script.count("hf repos create "), 1)
+        self.assertEqual(script.count("$visibility = if ($Public)"), 1)
+
     def test_deployment_guide_documents_runtime_and_api_smoke_checks(self):
         guide = Path("DEPLOY_ZEROGPU.md").read_text(encoding="utf-8")
         option_a = guide.split("## Option A", 1)[1].split("## Option B", 1)[0]
@@ -303,7 +309,7 @@ if __name__ == "__main__":
     def test_readme_points_to_deployment_guide_and_discloses_model_scope(self):
         readme = Path("space/README.md").read_text(encoding="utf-8")
         self.assertIn("title: Synvoraith Text-to-Image", readme)
-        self.assertIn("[step-by-step ZeroGPU deployment guide](DEPLOY_ZEROGPU.md)", readme)
+        self.assertIn("[step-by-step ZeroGPU deployment guide](https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation/blob/huggingface-zero-gpu-space/DEPLOY_ZEROGPU.md)", readme)
         self.assertIn("does **not** train or fine-tune", readme)
         self.assertIn("does not yet edit or transform uploaded reference images", readme)
 
