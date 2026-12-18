@@ -59,7 +59,7 @@ Powered by Stability AI's [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-t
 
 ## Deployment
 
-Follow the [step-by-step ZeroGPU deployment guide](DEPLOY_ZEROGPU.md). It creates a separate Gradio Space, selects ZeroGPU hardware, and uploads only the three required app files. The README metadata also sets Python 3.12 and allows extra startup time for the initial model download.
+Follow the [step-by-step ZeroGPU deployment guide](https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation/blob/huggingface-zero-gpu-space/DEPLOY_ZEROGPU.md). It creates a separate Gradio Space, selects ZeroGPU hardware, and uploads only the three required app files. The README metadata also sets Python 3.12 and allows extra startup time for the initial model download.
 
 Free ZeroGPU usage is shared and quota-limited. Requests may queue or become temporarily unavailable. Generating multiple images takes longer than generating one.
 
