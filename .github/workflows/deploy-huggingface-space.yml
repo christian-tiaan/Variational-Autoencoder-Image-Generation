@@ -1,0 +1,32 @@
+name: Deploy Synvoraith app to Hugging Face Space
+
+on:
+  push:
+    branches:
+      - huggingface-zero-gpu-space
+    paths:
+      - "space/**"
+      - ".github/workflows/deploy-huggingface-space.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: huggingface-space-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Sync Space files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy space/ to Hugging Face Hub
+        uses: huggingface/hub-sync@v0.3.0
+        with:
+          github_repo_id: ${{ github.repository }}
+          huggingface_repo_id: ${{ vars.HF_SPACE_ID }}
+          hf_token: ${{ secrets.HF_TOKEN }}
+          space_sdk: gradio
+          private: true
+          subdirectory: space
