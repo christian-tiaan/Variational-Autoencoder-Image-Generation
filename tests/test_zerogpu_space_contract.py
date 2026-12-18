@@ -226,6 +226,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         workflow = Path(".github/workflows/deploy-huggingface-space.yml").read_text(encoding="utf-8")
         self.assertIn("huggingface/hub-sync@v0.3.0", workflow)
         self.assertIn("subdirectory: space", workflow)
+        self.assertIn("delete_removed: false", workflow)
         self.assertIn("${{ secrets.HF_TOKEN }}", workflow)
         self.assertIn("${{ vars.HF_SPACE_ID }}", workflow)
         self.assertIn('hardware="zero-a10g"', workflow)
