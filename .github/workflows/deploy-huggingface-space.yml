@@ -19,6 +19,7 @@ concurrency:
 jobs:
   deploy:
     name: Sync Space files and configure ZeroGPU
+    if: ${{ vars.HF_SPACE_ID != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Sync the Space app from space/
