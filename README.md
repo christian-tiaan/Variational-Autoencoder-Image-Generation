@@ -520,12 +520,15 @@ Successful packaging creates `release/unified-autoencoder-0.1.0.zip`, `RELEASE_M
 
 A passing file check is not scientific or legal approval. Manually review the model card, source revision, checkpoint-to-report correspondence, dependency versions, dataset/artifact redistribution permissions, license, and archive contents before publishing. This script does not train, evaluate, or publish a GitHub Release.
 
-## Synvoraith Text-to-Image (separate Hugging Face Space)
+## Synvoraith Text-to-Image Poster Generator (free local app)
 
-The repository also contains an optional general-purpose text-to-image demo powered by the pretrained Stability AI SDXL-Turbo model. It is a separate Gradio application and does not replace or modify the unified Fashion-MNIST VAE model, its training workflow, or the existing inference API.
+The repository includes a separate text-to-image poster generator powered by the pretrained Stability AI SDXL-Turbo model. It runs locally on the user's computer with the free Gradio Python library. It does not require a Hugging Face Space, paid hosting plan, hosted inference API, subscription, or paid API key.
 
-- Space app source: `app.py`
-- Hugging Face Space metadata and app description: `space/README.md`
-- Deployment guide: [DEPLOY_ZEROGPU.md](DEPLOY_ZEROGPU.md)
-- The generator uses pretrained SDXL-Turbo; it does not train a new general-purpose VAE or fine-tune weights for each prompt.
-- Live generation requires an eligible Hugging Face ZeroGPU Space and the account owner's local authentication. Repository CI checks do not constitute a live GPU generation test.
+- Application: `local_poster_generator/app.py`
+- Local dependencies: `local_poster_generator/requirements.txt`
+- Setup and run guide: [LOCAL_POSTER_GENERATOR.md](LOCAL_POSTER_GENERATOR.md)
+- Convenience entry point: `app.py`
+- The app selects CUDA when available and otherwise falls back to CPU; CPU generation may be very slow and memory-intensive.
+- The generator uses pretrained SDXL-Turbo; it does not train a general-purpose VAE or fine-tune weights for each prompt.
+- The first run downloads model weights. Generation then runs on the local device; the app is not a public hosted website and is unavailable when the computer is offline.
+- Repository tests validate the local app contract but do not replace a real image-generation test on the target computer.
