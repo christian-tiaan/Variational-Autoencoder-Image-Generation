@@ -95,3 +95,20 @@ def test_poster_text_overlay_accepts_and_places_a_brand_logo():
     assert result.size == source.size
     assert ImageChops.difference(source, result).getbbox() is not None
     assert result.getpixel((320, 700)) == (255, 255, 255)
+
+
+def test_windows_diagnostic_script_reports_hardware_without_modifying_system():
+    script = ROOT / "scripts" / "diagnose_poster_environment.ps1"
+    source = script.read_text(encoding="utf-8")
+    assert "Win32_VideoController" in source
+    assert "Win32_OperatingSystem" in source
+    assert "nvidia-smi" in source
+    assert "py -0p" in source
+    assert "Win32_LogicalDisk" in source
+    assert "No settings were changed and no packages were installed." in source
+
+
+def test_windows_hardware_diagnostic_is_documented():
+    guide = GUIDE.read_text(encoding="utf-8")
+    assert ".\\scripts\\diagnose_poster_environment.ps1" in guide
+    assert "PyTorch build" in guide
