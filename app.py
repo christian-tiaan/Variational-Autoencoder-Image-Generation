@@ -117,7 +117,7 @@ def generate_images(
             raise gr.Error("Enter a color name or hex value for the custom palette.")
         if len(custom_color) > MAX_CUSTOM_COLOR_LENGTH:
             raise gr.Error(f"Keep custom color descriptions to {MAX_CUSTOM_COLOR_LENGTH} characters or fewer.")
-    if count not in (1, 2):
+    if isinstance(count, bool) or not isinstance(count, int) or count not in (1, 2):
         raise gr.Error("Choose 1 or 2 variations to stay within the free GPU time limit.")
     if aspect_ratio not in ASPECT_RATIOS:
         raise gr.Error("Choose a supported aspect ratio.")
