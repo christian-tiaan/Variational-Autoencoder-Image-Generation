@@ -17,6 +17,16 @@ This is a separate local application. It does not replace or modify the Fashion-
 - A CUDA-compatible NVIDIA GPU is recommended. CPU mode is supported by the code but can be very slow and may require substantial RAM. A GPU is not assumed to be available.
 - Internet is needed on the first run to install packages and download the model. After the model is cached, generation can run locally without an inference API.
 
+## Windows hardware check
+
+Before installing PyTorch, run the included diagnostic script from the repository root in PowerShell:
+
+```powershell
+.\scripts\diagnose_poster_environment.ps1
+```
+
+It reports the graphics adapter, NVIDIA driver/VRAM details when available, RAM, disk space, and installed Python versions. It does not change system settings or install anything. Use this output to select the correct CPU or CUDA PyTorch build at https://pytorch.org/get-started/locally/.
+
 ## Install
 
 Create and activate a virtual environment, then install PyTorch for your machine using the official PyTorch selector: https://pytorch.org/get-started/locally/
