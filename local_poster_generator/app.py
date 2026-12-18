@@ -65,6 +65,7 @@ COLOR_PALETTES = {
     "Pastel": ["soft pastel pink, lavender, mint and baby blue palette"],
     "Earth tones": ["muted clay, sand, terracotta, olive and warm brown palette"],
     "Luxury": ["black, champagne gold and ivory luxury palette"],
+    "Dark charcoal & orange": ["deep charcoal black, warm burnt orange, amber highlights and soft ivory accents; avoid blue tones"],
     "Monochrome": ["cohesive monochromatic shades with strong tonal contrast"],
     "Black and white": ["high contrast black and white monochrome"],
     "Custom color": [],
