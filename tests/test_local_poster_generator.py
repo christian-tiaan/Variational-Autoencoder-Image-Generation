@@ -29,6 +29,11 @@ def test_local_generator_keeps_poster_formats_and_local_launch():
     assert "Social story / reel (9:16)" in source
     assert "Landscape / LinkedIn (16:9)" in source
     assert "Pinterest pin (2:3)" in source
+    assert 'value="Poster / social media"' in source
+    assert 'value="Digital art"' in source
+    assert 'value="Social post portrait (4:5) · 768×960"' in source
+    assert "Poster headline" in source
+    assert "Call to action" in source
     assert 'demo.queue(max_size=4).launch()' in source
 
 
