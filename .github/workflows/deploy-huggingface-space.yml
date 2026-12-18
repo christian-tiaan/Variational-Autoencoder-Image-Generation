@@ -18,10 +18,10 @@ concurrency:
 
 jobs:
   deploy:
-    name: Sync Space files
+    name: Sync Space files and configure ZeroGPU
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy space/ to Hugging Face Hub
+      - name: Sync the Space app from space/
         uses: huggingface/hub-sync@v0.3.0
         with:
           github_repo_id: ${{ github.repository }}
@@ -30,3 +30,28 @@ jobs:
           space_sdk: gradio
           private: true
           subdirectory: space
+
+      - name: Set up Python for Space hardware configuration
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configure ZeroGPU hardware
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
+        run: |
+          python -m pip install --upgrade huggingface_hub
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          repo_id = os.environ["HF_SPACE_ID"].strip()
+          if "/" not in repo_id or repo_id.startswith("/") or repo_id.endswith("/"):
+              raise SystemExit("HF_SPACE_ID must be in owner/space-name format.")
+          HfApi(token=os.environ["HF_TOKEN"]).request_space_hardware(
+              repo_id=repo_id,
+              hardware="zero-a10g",
+          )
+          print(f"Requested ZeroGPU hardware for {repo_id}")
+          PY
