@@ -1,0 +1,48 @@
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / "local_poster_generator" / "app.py"
+REQUIREMENTS = ROOT / "local_poster_generator" / "requirements.txt"
+GUIDE = ROOT / "LOCAL_POSTER_GENERATOR.md"
+
+
+def test_local_generator_has_no_hosted_space_dependency():
+    source = APP.read_text(encoding="utf-8")
+    assert "import spaces" not in source
+    assert "@spaces.GPU" not in source
+    assert "AutoPipelineForText2Image" in source
+    assert 'DEVICE = "cuda" if torch.cuda.is_available() else "cpu"' in source
+    assert "torch.Generator(device=DEVICE)" in source
+
+
+def test_local_generator_supports_cpu_and_cuda_dtypes():
+    source = APP.read_text(encoding="utf-8")
+    assert 'DTYPE = torch.float16 if DEVICE == "cuda" else torch.float32' in source
+    assert 'if DEVICE == "cpu":' in source
+    assert "pipe.enable_attention_slicing()" in source
+
+
+def test_local_generator_keeps_poster_formats_and_local_launch():
+    source = APP.read_text(encoding="utf-8")
+    assert "Social post portrait (4:5)" in source
+    assert "Social story / reel (9:16)" in source
+    assert "Landscape / LinkedIn (16:9)" in source
+    assert "Pinterest pin (2:3)" in source
+    assert 'demo.queue(max_size=4).launch()' in source
+
+
+def test_local_requirements_do_not_include_paid_or_space_sdk():
+    requirements = REQUIREMENTS.read_text(encoding="utf-8").lower()
+    assert "gradio" in requirements
+    assert "diffusers" in requirements
+    assert "spaces" not in requirements
+    assert "api_key" not in requirements
+
+
+def test_local_setup_guide_explains_zero_cost_and_local_execution():
+    guide = GUIDE.read_text(encoding="utf-8").lower()
+    assert "no hosted inference api" in guide
+    assert "127.0.0.1:7860" in guide
+    assert "cpu" in guide
+    assert "cuda" in guide
