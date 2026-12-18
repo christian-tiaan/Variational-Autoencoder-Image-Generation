@@ -1,88 +1,93 @@
 # Deploy Synvoraith Text-to-Image to Hugging Face ZeroGPU
 
-This guide deploys the general-purpose SDXL-Turbo generator as a separate Gradio Space. It does not replace the existing Fashion-MNIST VAE app or its Render services.
+This deploys the separate SDXL-Turbo Gradio app from this repository. It does not replace the original Fashion-MNIST VAE or its dependencies.
 
-## Before you start
+## Option A — automatic deployment from GitHub (no local PowerShell)
 
-- Sign in to your Hugging Face account. Hugging Face currently allows eligible free personal accounts in good standing (verified email and account older than 30 days) to host up to two ZeroGPU Spaces.
-- The Space must use the **Gradio** SDK and **ZeroGPU** hardware. A normal CPU Space will not run this CUDA image-generation pipeline.
-- Do not paste an access token into this repository, a public issue, or a chat. Use the Hugging Face CLI's browser/device login.
+This is the recommended route. GitHub Actions uploads the dedicated `space/` folder to Hugging Face and configures ZeroGPU. You do not need to clone the repository, run commands on Windows, or manually upload the app files.
 
-## Option A — one-command deployment (Windows PowerShell)
+### One-time setup in Hugging Face
 
-This script performs the deployment: it checks your login, creates a private Gradio ZeroGPU Space by default (or public with `-Public`), or reuses an existing Space, clones the Space repository, copies the current app files, commits and pushes them, then waits for the Space build. You do **not** need to clone or upload the files again after it finishes. **Important:** the creation visibility flag does not change the visibility of an already-existing Space. If reusing a Space, check **Settings → Visibility** on Hugging Face and change it manually if needed.
+1. Sign in at [Hugging Face](https://huggingface.co).
+2. Create a fine-grained access token with **write** permission for the target Space. Do not use a read-only token.
+3. Keep the token private. Do not commit it or paste it into a chat.
 
-Install/update the CLI and sign in:
+Free personal accounts must meet Hugging Face's current ZeroGPU eligibility requirements. Free accounts in good standing can host up to two Gradio ZeroGPU Spaces; eligibility and quota are controlled by Hugging Face and may change.
+
+### One-time setup in GitHub
+
+Open this repository on GitHub:
+
+[Repository Settings → Secrets and variables → Actions](https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation/settings/secrets/actions)
+
+Add the following:
+
+- **Repository secret** named `HF_TOKEN`: paste the fine-grained Hugging Face write token here. GitHub stores it encrypted; it is not committed to the repository.
+- **Repository variable** named `HF_SPACE_ID`: set it to your Hugging Face Space ID in `username/space-name` format, for example `your-hf-username/synvoraith-text-to-image`. Use your actual Hugging Face username, not your GitHub username unless they are the same.
+
+### Run deployment
+
+1. Open the repository's **Actions** tab.
+2. Select **Deploy Synvoraith app to Hugging Face Space**.
+3. Choose **Run workflow** and select branch `huggingface-zero-gpu-space`.
+4. Start the workflow and wait for both steps to complete: syncing the `space/` directory and requesting `zero-a10g` hardware.
+5. Open `https://huggingface.co/spaces/<your-username>/synvoraith-text-to-image` (replace with your configured Space ID).
+
+The workflow creates/reuses a **private** Gradio Space and requests ZeroGPU hardware. You can change visibility later in the Space's **Settings → Visibility** page. The Hugging Face account must be eligible to use ZeroGPU. If hardware configuration fails, inspect the workflow logs and Hugging Face account eligibility.
+
+After the first setup, pushes that change files in `space/` on the deployment branch trigger the same workflow automatically.
+
+## Option B — browser-only upload (no local commands)
+
+1. Open [Hugging Face Spaces](https://huggingface.co/spaces) and create a new Space.
+2. Choose **Gradio** as the SDK. Select **ZeroGPU** hardware if your account is eligible.
+3. Choose private or public visibility.
+4. In the Space's **Files** tab, upload these three files from this repository's `space/` directory:
+   - `app.py`
+   - `requirements.txt`
+   - `README.md`
+5. Commit the files and wait for the build to finish.
+
+Do not use the repository-root `requirements.txt`: it belongs to the original VAE project. The Space-specific dependencies are in `space/requirements.txt`.
+
+## Option C — Windows PowerShell fallback
+
+If you prefer local deployment, use the helper script. It authenticates through the existing Hugging Face CLI session and never asks you to paste a token into the repository.
 
 ```powershell
 py -m pip install -U huggingface_hub
 hf auth login
-hf spaces zero-gpu quota
-```
 
-Download and run the deployment script. It reads the username from the account already authenticated by `hf auth login`, so you do not need to supply or guess your Hugging Face username:
-
-```powershell
 New-Item -ItemType Directory -Force .\scripts | Out-Null
 Invoke-WebRequest "https://raw.githubusercontent.com/christian-tiaan/Variational-Autoencoder-Image-Generation/huggingface-zero-gpu-space/scripts/deploy-huggingface-space.ps1" -OutFile ".\scripts\deploy-huggingface-space.ps1"
 Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\deploy-huggingface-space.ps1 -HfUsername "YOUR_HF_USERNAME"
+.\scripts\deploy-huggingface-space.ps1
 ```
 
-The script detects the authenticated username using `hf auth whoami --raw` and requests a **private** Space named `synvoraith-text-to-image` when creating a new Space. An optional `-HfUsername` parameter is accepted only when it matches the authenticated account. To intentionally make a new Space public, add `-Public`. To use another Space name, pass `-SpaceName "your-space-name"`. If the Space already exists, its current visibility is retained; verify it in **Settings → Visibility**. Authentication remains in the Hugging Face CLI; never paste an access token into this repository or chat.
+The script detects the authenticated Hugging Face username, creates or reuses the Space, configures ZeroGPU, uploads the three Space files, and waits for the build.
 
-If creation fails, read the CLI error and check your account's current ZeroGPU eligibility and quota. The script uses the `zero-a10g` hardware flavor and applies it again through the Space settings command so an existing CPU-backed Space is not accidentally reused without the required GPU hardware. Hugging Face documents `hf spaces settings SPACE_ID --hardware zero-a10g`; a CPU Space is not a substitute for ZeroGPU.
+## Verify the live Space
 
-### Build and Runtime logs
+A successful workflow or a RUNNING label alone does not prove image generation works. Verify the runtime in the Hugging Face Space page and test:
 
-When the script finishes, open the Space URL it prints. If it reports that the Space did not reach RUNNING, the script now prints the Build logs and the last 100 lines of Runtime logs automatically. You can also retrieve them later with:
+1. The Space runtime is **RUNNING** and uses **ZeroGPU**, not CPU Basic.
+2. The build/runtime logs show that the SDXL-Turbo pipeline loads without dependency, CUDA or memory errors.
+3. Open the app and generate one image using a short prompt, **Standard square (512×512)**, and **one variation**.
+4. Confirm the generated image appears in the Gallery and can be downloaded.
+5. Only after the small test succeeds, try the larger social/poster formats one at a time. Check the downloaded image's actual pixel dimensions.
 
-```powershell
-hf spaces logs YOUR_HF_USERNAME/synvoraith-text-to-image --build
-hf spaces logs YOUR_HF_USERNAME/synvoraith-text-to-image --tail 200
-```
-
-The first build error is usually more useful than later cascading errors. Runtime logs help confirm that the model finished loading and reveal CUDA, PyTorch, dependency, or memory problems.
-
-## Option B — browser-only upload
-
-1. Open the Hugging Face website and create a new Space.
-2. Choose **Gradio** as the SDK and select **ZeroGPU** hardware.
-3. Choose private or public visibility as required.
-4. Open the Space's **Files** tab and upload the branch-root `app.py`, `space/requirements.txt` renamed to the Space-root file `requirements.txt`, and `space/README.md` renamed to the Space-root file `README.md`. The root `requirements.txt` belongs to the original VAE project and should not be used for this Space.
-5. Commit the upload and wait for the build.
-
-## After the upload — verify the live Space
-
-Do not treat a successful build or a RUNNING label by itself as proof that image generation works. Run these checks in PowerShell, replacing YOUR_HF_USERNAME if necessary:
-
-```powershell
-$space = "YOUR_HF_USERNAME/synvoraith-text-to-image"
-hf spaces wait $space --timeout 20m
-hf spaces info $space --expand runtime
-hf spaces logs $space --tail 200
-hf spaces zero-gpu quota
-```
-
-Confirm all of the following:
-
-1. The runtime stage is **RUNNING** and the active hardware is **ZeroGPU** (not `cpu-basic`). If the runtime shows the wrong hardware, open **Settings → Hardware**, select ZeroGPU, and wait for the Space to restart.
-2. The runtime log shows the SDXL-Turbo pipeline completing its initial model load. Investigate import errors, CUDA errors, CPU fallback, dtype changes, or out-of-memory messages before testing.
-3. The quota command shows remaining GPU time. A request can be queued or rejected when your personal quota is exhausted or shared capacity is busy.
-4. Open the app URL in a browser. Generate one image using a short prompt, **Standard square (512×512)**, and **one variation**. Confirm the returned image opens in the Gallery and can be downloaded.
-5. Only after the 512×512 test succeeds, try one larger format at a time. Check the downloaded image's actual pixel dimensions; the app requests the selected dimensions from the model, but runtime verification is still required.
-
-For a deeper API smoke test, Hugging Face recommends using `gradio_client.Client.view_api()` to discover the Space's actual endpoint and input schema before calling it. Do not guess an endpoint name or argument order. Keep the Space runtime logs open while making the test request so failures are visible.
+If generation fails, inspect the Space's **Logs** tab and the GitHub Actions run logs. A larger canvas can exceed shared GPU memory; retry with 512×512 and one variation.
 
 ## Important limitations
 
-- The app uses the pretrained Stability AI SDXL-Turbo model. It does not train a new general-purpose VAE or fine-tune model weights for each prompt.
-- ZeroGPU is shared and quota-limited. Hugging Face currently lists 5 minutes of daily GPU quota for free accounts; the quota resets 24 hours after your first GPU use. Requests can queue or fail temporarily when capacity or the user's quota is exhausted. Check the live quota with `hf spaces zero-gpu quota` before testing, since platform limits can change.
-- Larger dimensions can consume more GPU memory and time. A 1024×1024 output is a larger canvas, not a guarantee of extra fine detail.
+- This app uses pretrained Stability AI SDXL-Turbo. It does not train a general-purpose VAE or fine-tune the model for each prompt.
+- ZeroGPU is shared and quota-limited. Requests can queue or temporarily fail when your quota or shared capacity is exhausted. Check the current Hugging Face ZeroGPU documentation for live account limits.
+- Larger dimensions create larger canvases, not guaranteed extra detail.
+- Exact text, logos, maps, scientific diagrams and small labels may need manual correction in a design editor.
 - Review the [SDXL-Turbo model card](https://huggingface.co/stabilityai/sdxl-turbo) and [Stability AI Community License](https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md), including commercial-use conditions.
 
 Official references:
-- [Create and manage Spaces](https://huggingface.co/docs/hub/spaces-overview)
+- [Spaces overview](https://huggingface.co/docs/hub/spaces-overview)
 - [ZeroGPU documentation](https://huggingface.co/docs/hub/spaces-zerogpu)
-- [Hugging Face CLI — Space runtime, logs, and quota](https://huggingface.co/docs/huggingface_hub/en/guides/cli)
-- [Spaces as API endpoints — gradio_client](https://huggingface.co/docs/hub/en/spaces-api-endpoints)
+- [Managing Spaces with GitHub Actions](https://huggingface.co/docs/hub/en/spaces-github-actions)
+- [Hugging Face Hub GitHub Actions](https://huggingface.co/docs/hub/repositories-github-actions)
