@@ -207,7 +207,7 @@ def generate_images(
     return generated, status
 
 
-with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo:
+with gr.Blocks(title="Synvoraith AI Poster Creator", theme=gr.themes.Soft()) as demo:
     gr.Markdown(
         """
         # Synvoraith Text-to-Image
