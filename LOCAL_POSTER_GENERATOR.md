@@ -49,7 +49,7 @@ The application automatically selects CUDA when PyTorch detects a compatible GPU
 
 ## Included controls
 
-Prompt, image category, visual style, color palette, custom color, one or two variations, ten aspect-ratio presets, reproducible seed, and downloadable gallery output.
+Prompt, image category, visual style, color palette, custom color, one or two variations, ten aspect-ratio presets, reproducible seed, optional headline, supporting text, brand name and call-to-action overlay, plus downloadable gallery output. Poster text is rendered locally after image generation so the wording stays crisp and readable.
 
 ## Privacy
 
