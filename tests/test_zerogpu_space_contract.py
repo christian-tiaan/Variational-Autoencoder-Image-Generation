@@ -252,7 +252,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
     def test_readme_points_to_deployment_guide_and_discloses_model_scope(self):
         readme = Path("space/README.md").read_text(encoding="utf-8")
         self.assertIn("title: Synvoraith Text-to-Image", readme)
-        self.assertIn("[step-by-step ZeroGPU deployment guide](DEPLOY_ZEROGPU.md)", readme)
+        self.assertIn("[step-by-step ZeroGPU deployment guide](https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation/blob/huggingface-zero-gpu-space/DEPLOY_ZEROGPU.md)", readme)
         self.assertIn("does **not** train or fine-tune", readme)
         self.assertIn("does not yet edit or transform uploaded reference images", readme)
 
