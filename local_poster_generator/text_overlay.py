@@ -47,7 +47,7 @@ def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font, max_width: int, max_l
     return lines
 
 
-def render_text_overlay(image, headline="", subheading="", brand_name="", call_to_action="", text_color="White"):
+def render_text_overlay(image, headline="", subheading="", brand_name="", call_to_action="", text_color="White", logo=None):
     """Add optional crisp, editable poster copy to a generated PIL image."""
     fields = [
         (headline or "").strip(),
@@ -56,7 +56,7 @@ def render_text_overlay(image, headline="", subheading="", brand_name="", call_t
         (call_to_action or "").strip(),
     ]
     headline, subheading, brand_name, call_to_action = fields
-    if not any(fields):
+    if not any(fields) and logo is None:
         return image
     if len(headline) > 100 or len(subheading) > 180 or len(brand_name) > 50 or len(call_to_action) > 60:
         raise ValueError("Poster text exceeds the supported character limits.")
@@ -105,4 +105,23 @@ def render_text_overlay(image, headline="", subheading="", brand_name="", call_t
             draw.text((margin, y), line, font=footer_font, fill=ink)
             y += int(small_size * 1.4)
 
-    return Image.alpha_composite(base, overlay).convert("RGB")
+    result = Image.alpha_composite(base, overlay)
+    if logo is not None:
+        logo_image = logo.convert("RGBA")
+        max_logo_size = (max(48, int(width * 0.18)), max(36, int(height * 0.12)))
+        logo_image.thumbnail(max_logo_size, Image.Resampling.LANCZOS)
+        pad = max(8, int(min(width, height) * 0.012))
+        box_width = logo_image.width + pad * 2
+        box_height = logo_image.height + pad * 2
+        x = width - box_width - margin // 2
+        y_logo = margin // 2
+        logo_panel = Image.new("RGBA", (box_width, box_height), (255, 255, 255, 232))
+        logo_panel_draw = ImageDraw.Draw(logo_panel)
+        logo_panel_draw.rounded_rectangle(
+            (0, 0, box_width - 1, box_height - 1),
+            radius=max(8, int(min(width, height) * 0.012)),
+            fill=(255, 255, 255, 232),
+        )
+        logo_panel.alpha_composite(logo_image, (pad, pad))
+        result.alpha_composite(logo_panel, (x, y_logo))
+    return result.convert("RGB")
