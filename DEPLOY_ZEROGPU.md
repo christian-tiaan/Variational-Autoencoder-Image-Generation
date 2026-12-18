@@ -76,7 +76,7 @@ A successful workflow or a RUNNING label alone does not prove image generation w
 4. Confirm the generated image appears in the Gallery and can be downloaded.
 5. Only after the small test succeeds, try the larger social/poster formats one at a time. Check the downloaded image's actual pixel dimensions.
 
-If generation fails, inspect the Space's **Logs** tab and the GitHub Actions run logs. A larger canvas can exceed shared GPU memory; retry with 512×512 and one variation.
+Check your remaining personal quota with `hf spaces zero-gpu quota` when the Hugging Face CLI is available. If generation fails, inspect the Space's **Logs** tab and the GitHub Actions run logs. A larger canvas can exceed shared GPU memory; retry with 512×512 and one variation.
 
 ## Important limitations
 
