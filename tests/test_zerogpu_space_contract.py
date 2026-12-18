@@ -46,6 +46,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
             '"Pinterest pin (2:3) · 688×1024"',
             '"A4-style poster (approx. 1:1.414) · 720×1024"',
             '"Standard square (512×512)"',
+            "isinstance(count, bool)", "not isinstance(count, int)",
             "count not in (1, 2)", "value=1",
         ):
             with self.subTest(value=value):
