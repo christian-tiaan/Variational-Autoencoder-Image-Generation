@@ -18,7 +18,8 @@ $spaceDir = Join-Path (Join-Path $workRoot $HfUsername) $SpaceName
 
 Write-Host "Synvoraith Text-to-Image deployment"
 Write-Host "Target: $spaceUrl"
-Write-Host "Visibility: $(if ($Public) { 'public' } else { 'private' })"
+Write-Host "Requested visibility for a new Space: $(if ($Public) { 'public' } else { 'private' })"
+Write-Host "Note: reusing an existing Space does not change its visibility; verify Settings → Visibility on Hugging Face."
 Write-Host ""
 
 if (-not (Get-Command hf -ErrorAction SilentlyContinue)) {
