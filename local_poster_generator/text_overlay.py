@@ -118,7 +118,7 @@ def render_text_overlay(image, headline="", subheading="", brand_name="", call_t
         box_height = logo_image.height + pad * 2
         x = width - box_width - margin // 2
         y_logo = margin // 2
-        logo_panel = Image.new("RGBA", (box_width, box_height), (255, 255, 255, 232))
+        logo_panel = Image.new("RGBA", (box_width, box_height), (0, 0, 0, 0))
         logo_panel_draw = ImageDraw.Draw(logo_panel)
         logo_panel_draw.rounded_rectangle(
             (0, 0, box_width - 1, box_height - 1),
