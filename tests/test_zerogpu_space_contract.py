@@ -229,7 +229,6 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("${{ secrets.HF_TOKEN }}", workflow)
         self.assertIn("${{ vars.HF_SPACE_ID }}", workflow)
         self.assertIn('hardware="zero-a10g"', workflow)
-        self.assertIn("space/app.py", Path("space/app.py").read_text(encoding="utf-8")[:0] + "space/app.py")
         self.assertEqual(Path("space/app.py").read_text(encoding="utf-8"),
                          Path("app.py").read_text(encoding="utf-8"))
 
