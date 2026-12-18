@@ -7,7 +7,10 @@ import gradio as gr
 import torch
 from diffusers import AutoPipelineForText2Image
 
-from local_poster_generator.text_overlay import render_text_overlay
+try:
+    from .text_overlay import render_text_overlay
+except ImportError:  # Support running this file directly from the repository root.
+    from text_overlay import render_text_overlay
 
 MODEL_ID = "stabilityai/sdxl-turbo"
 MAX_PROMPT_LENGTH = 500
