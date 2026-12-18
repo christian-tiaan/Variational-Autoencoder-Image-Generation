@@ -244,6 +244,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("## Option C", guide)
         self.assertIn("Do not commit", guide)
         self.assertIn("actual pixel dimensions", guide)
+        self.assertIn("hf spaces zero-gpu quota", guide)
         self.assertIn("space/requirements.txt", guide)
         self.assertIn("original VAE project", guide)
 
