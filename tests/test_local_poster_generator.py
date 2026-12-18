@@ -46,3 +46,31 @@ def test_local_setup_guide_explains_zero_cost_and_local_execution():
     assert "127.0.0.1:7860" in guide
     assert "cpu" in guide
     assert "cuda" in guide
+
+
+def test_poster_text_overlay_adds_legible_copy_without_changing_canvas_size():
+    from PIL import Image, ImageChops
+
+    from local_poster_generator.text_overlay import render_text_overlay
+
+    source = Image.new("RGB", (640, 800), "white")
+    result = render_text_overlay(
+        source,
+        "Build Smarter with AI",
+        "Automate repetitive work and focus on growth.",
+        "Synvoraith AI",
+        "Learn more",
+        "White",
+    )
+    assert result.size == source.size
+    assert result.mode == "RGB"
+    assert ImageChops.difference(source, result).getbbox() is not None
+
+
+def test_poster_text_overlay_returns_original_when_no_copy_is_provided():
+    from PIL import Image
+
+    from local_poster_generator.text_overlay import render_text_overlay
+
+    source = Image.new("RGB", (320, 320), "white")
+    assert render_text_overlay(source) is source
