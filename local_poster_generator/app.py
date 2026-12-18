@@ -280,7 +280,6 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
         mistakes in fine details, hands, logos and written text; add final typography in a design tool.
         Social formats include square posts, 4:5 portrait posts, 9:16 stories/reels, 3:4 posters and
         16:9 landscape artwork, 1.91:1 landscape posts, 2:3 Pinterest-style pins and A4-proportion posters. Larger canvases may take longer and do not guarantee more detail.
-        Free ZeroGPU usage is shared and quota-limited.
         """
     )
 
