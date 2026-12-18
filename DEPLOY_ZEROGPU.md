@@ -20,7 +20,7 @@ hf auth login
 hf spaces zero-gpu quota
 ```
 
-Download and run the deployment script (replace YOUR_HF_USERNAME):
+Download and run the deployment script. It reads the username from the account already authenticated by `hf auth login`, so you do not need to supply or guess your Hugging Face username:
 
 ```powershell
 New-Item -ItemType Directory -Force .\scripts | Out-Null
@@ -29,7 +29,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\scripts\deploy-huggingface-space.ps1 -HfUsername "YOUR_HF_USERNAME"
 ```
 
-The script requests a **private** Space named `synvoraith-text-to-image` when creating a new Space. To intentionally make a new Space public, add `-Public`. To use another Space name, pass `-SpaceName "your-space-name"`. If the Space already exists, its current visibility is retained; verify it in **Settings → Visibility**. Authentication remains in the Hugging Face CLI; never paste an access token into this repository or chat.
+The script detects the authenticated username using `hf auth whoami --raw` and requests a **private** Space named `synvoraith-text-to-image` when creating a new Space. An optional `-HfUsername` parameter is accepted only when it matches the authenticated account. To intentionally make a new Space public, add `-Public`. To use another Space name, pass `-SpaceName "your-space-name"`. If the Space already exists, its current visibility is retained; verify it in **Settings → Visibility**. Authentication remains in the Hugging Face CLI; never paste an access token into this repository or chat.
 
 If creation fails, read the CLI error and check your account's current ZeroGPU eligibility and quota. The script uses the `zero-a10g` hardware flavor and applies it again through the Space settings command so an existing CPU-backed Space is not accidentally reused without the required GPU hardware. Hugging Face documents `hf spaces settings SPACE_ID --hardware zero-a10g`; a CPU Space is not a substitute for ZeroGPU.
 
