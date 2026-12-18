@@ -49,7 +49,7 @@ The first build error is usually more useful than later cascading errors. Runtim
 1. Open the Hugging Face website and create a new Space.
 2. Choose **Gradio** as the SDK and select **ZeroGPU** hardware.
 3. Choose private or public visibility as required.
-4. Open the Space's **Files** tab and upload `app.py` and `requirements.txt` from the GitHub branch root, plus `space/README.md` as the Space repository file named `README.md`.
+4. Open the Space's **Files** tab and upload the branch-root `app.py`, `space/requirements.txt` renamed to the Space-root file `requirements.txt`, and `space/README.md` renamed to the Space-root file `README.md`. The root `requirements.txt` belongs to the original VAE project and should not be used for this Space.
 5. Commit the upload and wait for the build.
 
 ## After the upload — verify the live Space
