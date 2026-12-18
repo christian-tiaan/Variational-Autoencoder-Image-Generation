@@ -9,8 +9,9 @@ This is the recommended route. GitHub Actions uploads the dedicated `space/` fol
 ### One-time setup in Hugging Face
 
 1. Sign in at [Hugging Face](https://huggingface.co).
-2. Create a fine-grained access token with **write** permission for the target Space. Do not use a read-only token.
-3. Keep the token private. Do not commit it or paste it into a chat.
+2. Create the Space first at [New Space](https://huggingface.co/new-space). Name it `synvoraith-text-to-image`, choose **Gradio**, and choose **private** visibility. You can change visibility later in Space Settings. The deployment workflow will request ZeroGPU hardware after syncing the files.
+3. After the Space exists, create a fine-grained access token with **write** permission scoped only to this Space. Do not use a read-only token.
+4. Keep the token private. Do not commit it or paste it into a chat.
 
 Free personal accounts must meet Hugging Face's current ZeroGPU eligibility requirements. Free accounts in good standing can host up to two Gradio ZeroGPU Spaces; eligibility and quota are controlled by Hugging Face and may change.
 
@@ -23,7 +24,7 @@ Open this repository on GitHub:
 Add the following:
 
 - **Repository secret** named `HF_TOKEN`: paste the fine-grained Hugging Face write token here. GitHub stores it encrypted; it is not committed to the repository.
-- **Repository variable** named `HF_SPACE_ID`: set it to your Hugging Face Space ID in `username/space-name` format, for example `your-hf-username/synvoraith-text-to-image`. Use your actual Hugging Face username, not your GitHub username unless they are the same.
+- **Repository variable** named `HF_SPACE_ID`: set it to the exact Space ID shown in Hugging Face, in `username/space-name` format, for example `your-hf-username/synvoraith-text-to-image`. Use your actual Hugging Face username, not your GitHub username unless they are the same.
 
 ### Run deployment
 
@@ -33,7 +34,7 @@ Add the following:
 4. Start the workflow and wait for both steps to complete: syncing the `space/` directory and requesting `zero-a10g` hardware.
 5. Open `https://huggingface.co/spaces/<your-username>/synvoraith-text-to-image` (replace with your configured Space ID).
 
-The workflow creates/reuses a **private** Gradio Space and requests ZeroGPU hardware. You can change visibility later in the Space's **Settings → Visibility** page. The Hugging Face account must be eligible to use ZeroGPU. If hardware configuration fails, inspect the workflow logs and Hugging Face account eligibility.
+The workflow syncs only the `space/` folder into your existing Space, preserves files not part of that folder, and requests ZeroGPU hardware. The Space remains private unless you change visibility in **Settings → Visibility**. The Hugging Face account must be eligible to use ZeroGPU. If hardware configuration fails, inspect the workflow logs and Hugging Face account eligibility.
 
 After the first setup, pushes that change files in `space/` on the deployment branch trigger the same workflow automatically.
 
