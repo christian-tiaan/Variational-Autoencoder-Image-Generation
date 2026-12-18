@@ -92,8 +92,12 @@ if DEVICE == "cuda":
     pipeline_options["variant"] = "fp16"
 
 pipe = AutoPipelineForText2Image.from_pretrained(MODEL_ID, **pipeline_options)
-pipe.to(DEVICE)
-if DEVICE == "cpu":
+if DEVICE == "cuda":
+    # Keep inactive components in system RAM to reduce peak VRAM requirements.
+    # This trades some speed for compatibility with more modest GPUs.
+    pipe.enable_model_cpu_offload()
+else:
+    pipe.to("cpu")
     # Reduce peak memory use on CPU; generation will be slower than on a GPU.
     pipe.enable_attention_slicing()
 
