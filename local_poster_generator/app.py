@@ -7,6 +7,8 @@ import gradio as gr
 import torch
 from diffusers import AutoPipelineForText2Image
 
+from local_poster_generator.text_overlay import render_text_overlay
+
 MODEL_ID = "stabilityai/sdxl-turbo"
 MAX_PROMPT_LENGTH = 500
 MAX_CUSTOM_COLOR_LENGTH = 80
@@ -102,6 +104,11 @@ def generate_images(
     count: int,
     aspect_ratio: str,
     seed: int,
+    headline: str,
+    subheading: str,
+    brand_name: str,
+    call_to_action: str,
+    text_color: str,
 ):
     prompt = (prompt or "").strip()
     if not prompt:
@@ -182,8 +189,11 @@ def generate_images(
             ) from exc
         if not result.images:
             raise gr.Error("The model returned no image. Please try again.")
+        poster_image = render_text_overlay(
+            result.images[0], headline, subheading, brand_name, call_to_action, text_color
+        )
         generated.append(
-            (result.images[0], f"{image_type} · {image_style} · {color_description} · seed {actual_seed}")
+            (poster_image, f"{image_type} · {image_style} · {color_description} · seed {actual_seed}")
         )
         used_seeds.append(str(actual_seed))
 
@@ -238,6 +248,12 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
                 label="Output format / resolution",
             )
             seed = gr.Number(value=-1, precision=0, minimum=-1, maximum=2**31 - 2, label="Seed (-1 for random results)")
+            with gr.Accordion("Poster text and branding (optional)", open=True):
+                headline = gr.Textbox(label="Poster headline", placeholder="Example: Build Smarter with AI", max_length=100)
+                subheading = gr.Textbox(label="Supporting text", placeholder="A short message that explains the idea", max_length=180)
+                brand_name = gr.Textbox(label="Brand / company", placeholder="Example: Synvoraith AI", max_length=50)
+                call_to_action = gr.Textbox(label="Call to action", placeholder="Example: Learn more", max_length=60)
+                text_color = gr.Radio(choices=["White", "Black"], value="White", label="Text color")
             gr.Examples(
                 examples=[
                     ["Luxury glass perfume bottle on a sandstone pedestal", "Product photography", "Photorealistic", "Luxury", "", 1, "Social post square (1:1) · 1024×1024", -1],
@@ -266,7 +282,7 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
 
     generate.click(
         fn=generate_images,
-        inputs=[prompt, image_type, image_style, color_palette, custom_color, count, aspect_ratio, seed],
+        inputs=[prompt, image_type, image_style, color_palette, custom_color, count, aspect_ratio, seed, headline, subheading, brand_name, call_to_action, text_color],
         outputs=[output, status],
         concurrency_limit=1,
     )
@@ -277,7 +293,7 @@ with gr.Blocks(title="Synvoraith Text-to-Image", theme=gr.themes.Soft()) as demo
         not fine-tune model weights on each request. It supports product, portrait, animal, food,
         landscape, architecture, vehicle, fashion, logo-concept, icon, poster-art, cover-art,
         wallpaper, fantasy and educational illustration workflows. Image models can still make
-        mistakes in fine details, hands, logos and written text; add final typography in a design tool.
+        mistakes in fine details, hands and logos. Optional poster text is added afterward with a local typography overlay for crisp, readable wording.
         Social formats include square posts, 4:5 portrait posts, 9:16 stories/reels, 3:4 posters and
         16:9 landscape artwork, 1.91:1 landscape posts, 2:3 Pinterest-style pins and A4-proportion posters. Larger canvases may take longer and do not guarantee more detail.
         """
