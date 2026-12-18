@@ -192,7 +192,8 @@ class ZeroGPUAppContractTests(unittest.TestCase):
     def test_windows_deployment_script_uses_zero_gpu_and_keeps_auth_local(self):
         script = Path("scripts/deploy-huggingface-space.ps1").read_text(encoding="utf-8")
         for value in (
-            "hf auth whoami",
+            "hf auth whoami --raw",
+            "$authenticatedUsername = [string]$identity.name",
             "--type space",
             "--space-sdk gradio",
             "--flavor zero-a10g",
@@ -220,6 +221,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         option_a = guide.split("## Option A", 1)[1].split("## Option B", 1)[0]
         self.assertIn("hf spaces zero-gpu quota", option_a)
         self.assertIn("deploy-huggingface-space.ps1", option_a)
+        self.assertIn("reads the username from the account", option_a)
         self.assertIn("do **not** need to clone or upload", option_a)
         self.assertIn("private", option_a.lower())
         self.assertIn("Do not paste an access token", guide)
