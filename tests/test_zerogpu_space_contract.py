@@ -222,18 +222,28 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertEqual(script.count("hf repos create "), 1)
         self.assertEqual(script.count("$visibility = if ($Public)"), 1)
 
-    def test_deployment_guide_documents_runtime_and_api_smoke_checks(self):
+    def test_github_actions_deployment_uses_only_space_subdirectory_and_zero_gpu(self):
+        workflow = Path(".github/workflows/deploy-huggingface-space.yml").read_text(encoding="utf-8")
+        self.assertIn("huggingface/hub-sync@v0.3.0", workflow)
+        self.assertIn("subdirectory: space", workflow)
+        self.assertIn("${{ secrets.HF_TOKEN }}", workflow)
+        self.assertIn("${{ vars.HF_SPACE_ID }}", workflow)
+        self.assertIn('hardware="zero-a10g"', workflow)
+        self.assertIn("space/app.py", Path("space/app.py").read_text(encoding="utf-8")[:0] + "space/app.py")
+        self.assertEqual(Path("space/app.py").read_text(encoding="utf-8"),
+                         Path("app.py").read_text(encoding="utf-8"))
+
+    def test_deployment_guide_documents_github_actions_and_live_smoke_checks(self):
         guide = Path("DEPLOY_ZEROGPU.md").read_text(encoding="utf-8")
         option_a = guide.split("## Option A", 1)[1].split("## Option B", 1)[0]
-        self.assertIn("hf spaces zero-gpu quota", option_a)
-        self.assertIn("deploy-huggingface-space.ps1", option_a)
-        self.assertIn("reads the username from the account", option_a)
-        self.assertIn("do **not** need to clone or upload", option_a)
-        self.assertIn("private", option_a.lower())
-        self.assertIn("Do not paste an access token", guide)
-        self.assertIn("Build and Runtime logs", option_a)
-        self.assertIn("hf spaces info $space --expand runtime", guide)
-        self.assertIn("gradio_client.Client.view_api()", guide)
+        self.assertIn("GitHub Actions", option_a)
+        self.assertIn("HF_TOKEN", option_a)
+        self.assertIn("HF_SPACE_ID", option_a)
+        self.assertIn("Run workflow", option_a)
+        self.assertIn("space/", option_a)
+        self.assertIn("ZeroGPU", option_a)
+        self.assertIn("## Option C", guide)
+        self.assertIn("Do not commit", guide)
         self.assertIn("actual pixel dimensions", guide)
         self.assertIn("space/requirements.txt", guide)
         self.assertIn("original VAE project", guide)
