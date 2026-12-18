@@ -10,7 +10,7 @@ This guide deploys the general-purpose SDXL-Turbo generator as a separate Gradio
 
 ## Option A — one-command deployment (Windows PowerShell)
 
-This script performs the complete deployment: it checks your login, creates or reuses a private Gradio ZeroGPU Space, clones the Space repository, copies the current app files, commits and pushes them, then waits for the Space build. You do **not** need to clone or upload the files again after it finishes.
+This script performs the deployment: it checks your login, creates a private Gradio ZeroGPU Space by default (or public with `-Public`), or reuses an existing Space, clones the Space repository, copies the current app files, commits and pushes them, then waits for the Space build. You do **not** need to clone or upload the files again after it finishes. **Important:** the creation visibility flag does not change the visibility of an already-existing Space. If reusing a Space, check **Settings → Visibility** on Hugging Face and change it manually if needed.
 
 Install/update the CLI and sign in:
 
@@ -29,7 +29,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\scripts\deploy-huggingface-space.ps1 -HfUsername "YOUR_HF_USERNAME"
 ```
 
-The script defaults to a **private** Space named `synvoraith-text-to-image`. To intentionally make it public, add `-Public`. To use another Space name, pass `-SpaceName "your-space-name"`. Authentication remains in the Hugging Face CLI; never paste an access token into this repository or chat.
+The script requests a **private** Space named `synvoraith-text-to-image` when creating a new Space. To intentionally make a new Space public, add `-Public`. To use another Space name, pass `-SpaceName "your-space-name"`. If the Space already exists, its current visibility is retained; verify it in **Settings → Visibility**. Authentication remains in the Hugging Face CLI; never paste an access token into this repository or chat.
 
 If creation fails, read the CLI error and check your account's current ZeroGPU eligibility and quota. The script uses the `zero-a10g` hardware flavor and applies it again through the Space settings command so an existing CPU-backed Space is not accidentally reused without the required GPU hardware. Hugging Face documents `hf spaces settings SPACE_ID --hardware zero-a10g`; a CPU Space is not a substitute for ZeroGPU.
 
