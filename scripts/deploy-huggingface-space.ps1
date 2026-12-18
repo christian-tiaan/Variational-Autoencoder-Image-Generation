@@ -60,10 +60,10 @@ if (Test-Path (Join-Path $spaceDir ".git")) {
     if ($LASTEXITCODE -ne 0) { throw "Could not clone the Hugging Face Space." }
 }
 
-foreach ($file in @("app.py", "requirements.txt")) {
-    Write-Host "Downloading $file..."
-    Invoke-WebRequest -Uri "$sourceBase/$file" -OutFile (Join-Path $spaceDir $file)
-}
+Write-Host "Downloading app.py..."
+Invoke-WebRequest -Uri "$sourceBase/app.py" -OutFile (Join-Path $spaceDir "app.py")
+Write-Host "Downloading Space-specific requirements..."
+Invoke-WebRequest -Uri "$sourceBase/space/requirements.txt" -OutFile (Join-Path $spaceDir "requirements.txt")
 Write-Host "Downloading Space-specific README..."
 Invoke-WebRequest -Uri "$sourceBase/space/README.md" -OutFile (Join-Path $spaceDir "README.md")
 
