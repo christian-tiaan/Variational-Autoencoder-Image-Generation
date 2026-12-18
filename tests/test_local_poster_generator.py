@@ -21,6 +21,7 @@ def test_local_generator_supports_cpu_and_cuda_dtypes():
     assert 'DTYPE = torch.float16 if DEVICE == "cuda" else torch.float32' in source
     assert 'if DEVICE == "cpu":' in source
     assert "pipe.enable_attention_slicing()" in source
+    assert "pipe.enable_model_cpu_offload()" in source
 
 
 def test_local_generator_keeps_poster_formats_and_local_launch():
