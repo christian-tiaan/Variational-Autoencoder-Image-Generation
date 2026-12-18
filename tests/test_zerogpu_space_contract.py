@@ -205,6 +205,7 @@ class ZeroGPUAppContractTests(unittest.TestCase):
             "git -C $spaceDir push",
             "app.py",
             "requirements.txt",
+            "$sourceBase/space/requirements.txt",
             "space/README.md",
         ):
             with self.subTest(value=value):
@@ -226,6 +227,8 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertIn("hf spaces info $space --expand runtime", guide)
         self.assertIn("gradio_client.Client.view_api()", guide)
         self.assertIn("actual pixel dimensions", guide)
+        self.assertIn("space/requirements.txt", guide)
+        self.assertIn("original VAE project", guide)
 
     def test_space_sdk_manages_gradio_dependency(self):
         requirements = Path("requirements.txt").read_text(encoding="utf-8").lower()
@@ -235,6 +238,11 @@ class ZeroGPUAppContractTests(unittest.TestCase):
         self.assertNotIn("gradio", packages)
         self.assertNotIn("spaces", packages)
         self.assertNotIn("huggingface_hub", packages)
+        self.assertIn("torch", packages)
+        space_requirements = Path("space/requirements.txt").read_text(encoding="utf-8").lower()
+        self.assertIn("diffusers", space_requirements)
+        self.assertNotIn("torch", [line.split("=", 1)[0].split("<", 1)[0].strip()
+                                   for line in space_requirements.splitlines() if line.strip()])
         readme = Path("space/README.md").read_text(encoding="utf-8")
         self.assertIn("sdk: gradio", readme)
         self.assertIn("sdk_version: 5.49.1", readme)
