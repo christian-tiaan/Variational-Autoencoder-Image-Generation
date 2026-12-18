@@ -110,5 +110,5 @@ def test_windows_diagnostic_script_reports_hardware_without_modifying_system():
 
 def test_windows_hardware_diagnostic_is_documented():
     guide = GUIDE.read_text(encoding="utf-8")
-    assert ".\\scripts\\diagnose_poster_environment.ps1" in guide
+    assert r".\\scripts\\diagnose_poster_environment.ps1" in guide
     assert "PyTorch build" in guide
