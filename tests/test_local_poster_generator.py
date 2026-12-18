@@ -112,3 +112,9 @@ def test_windows_hardware_diagnostic_is_documented():
     guide = GUIDE.read_text(encoding="utf-8")
     assert r".\\scripts\\diagnose_poster_environment.ps1" in guide
     assert "PyTorch build" in guide
+
+
+def test_synvoraith_friendly_dark_orange_palette_is_available():
+    source = APP.read_text(encoding="utf-8")
+    assert '"Dark charcoal & orange"' in source
+    assert "avoid blue tones" in source
