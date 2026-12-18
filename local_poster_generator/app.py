@@ -116,6 +116,7 @@ def generate_images(
     brand_name: str,
     call_to_action: str,
     text_color: str,
+    logo,
 ):
     prompt = (prompt or "").strip()
     if not prompt:
@@ -197,7 +198,7 @@ def generate_images(
         if not result.images:
             raise gr.Error("The model returned no image. Please try again.")
         poster_image = render_text_overlay(
-            result.images[0], headline, subheading, brand_name, call_to_action, text_color
+            result.images[0], headline, subheading, brand_name, call_to_action, text_color, logo
         )
         generated.append(
             (poster_image, f"{image_type} · {image_style} · {color_description} · seed {actual_seed}")
@@ -261,6 +262,7 @@ with gr.Blocks(title="Synvoraith AI Poster Creator", theme=gr.themes.Soft()) as 
                 brand_name = gr.Textbox(label="Brand / company", placeholder="Example: Synvoraith AI", max_length=50)
                 call_to_action = gr.Textbox(label="Call to action", placeholder="Example: Learn more", max_length=60)
                 text_color = gr.Radio(choices=["White", "Black"], value="White", label="Text color")
+                logo = gr.Image(type="pil", sources=["upload"], label="Brand logo (optional)", height=140)
             gr.Examples(
                 examples=[
                     ["Luxury glass perfume bottle on a sandstone pedestal", "Product photography", "Photorealistic", "Luxury", "", 1, "Social post square (1:1) · 1024×1024", -1],
@@ -289,7 +291,7 @@ with gr.Blocks(title="Synvoraith AI Poster Creator", theme=gr.themes.Soft()) as 
 
     generate.click(
         fn=generate_images,
-        inputs=[prompt, image_type, image_style, color_palette, custom_color, count, aspect_ratio, seed, headline, subheading, brand_name, call_to_action, text_color],
+        inputs=[prompt, image_type, image_style, color_palette, custom_color, count, aspect_ratio, seed, headline, subheading, brand_name, call_to_action, text_color, logo],
         outputs=[output, status],
         concurrency_limit=1,
     )
