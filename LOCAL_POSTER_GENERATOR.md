@@ -39,7 +39,7 @@ python local_poster_generator/app.py
 
 Open `http://127.0.0.1:7860` in your browser. Stop the server with Ctrl+C.
 
-The application automatically selects CUDA when PyTorch detects a compatible GPU; otherwise it uses CPU. CPU generation may be very slow. If memory is insufficient, select the 512×512 output, generate one variation, and close other applications.
+The application automatically selects CUDA when PyTorch detects a compatible GPU; otherwise it uses CPU. On CUDA, it enables Diffusers model CPU offloading to reduce peak VRAM use, at the cost of some speed. CPU generation may be very slow and can require substantial system RAM. If memory is insufficient, select the 512×512 output, generate one variation, and close other applications.
 
 ## Model
 
