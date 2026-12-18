@@ -35,6 +35,7 @@ def test_local_generator_keeps_poster_formats_and_local_launch():
     assert 'value="Social post portrait (4:5) · 768×960"' in source
     assert "Poster headline" in source
     assert "Call to action" in source
+    assert "Brand logo (optional)" in source
     assert 'demo.queue(max_size=4).launch()' in source
 
 
@@ -80,3 +81,16 @@ def test_poster_text_overlay_returns_original_when_no_copy_is_provided():
 
     source = Image.new("RGB", (320, 320), "white")
     assert render_text_overlay(source) is source
+
+
+
+def test_poster_text_overlay_accepts_and_places_a_brand_logo():
+    from PIL import Image, ImageChops
+
+    from local_poster_generator.text_overlay import render_text_overlay
+
+    source = Image.new("RGB", (640, 800), "white")
+    logo = Image.new("RGBA", (120, 60), (220, 30, 30, 255))
+    result = render_text_overlay(source, logo=logo)
+    assert result.size == source.size
+    assert ImageChops.difference(source, result).getbbox() is not None
