@@ -72,6 +72,7 @@ def test_poster_text_overlay_adds_legible_copy_without_changing_canvas_size():
     assert result.size == source.size
     assert result.mode == "RGB"
     assert ImageChops.difference(source, result).getbbox() is not None
+    assert result.getpixel((320, 700)) == (255, 255, 255)
 
 
 def test_poster_text_overlay_returns_original_when_no_copy_is_provided():
