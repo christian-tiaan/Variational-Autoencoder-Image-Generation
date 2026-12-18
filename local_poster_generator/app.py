@@ -210,9 +210,9 @@ def generate_images(
 with gr.Blocks(title="Synvoraith AI Poster Creator", theme=gr.themes.Soft()) as demo:
     gr.Markdown(
         """
-        # Synvoraith Text-to-Image
-        Create images for social media, posters, products and creative projects. Choose a use case,
-        visual style, color palette and a ready-to-use output format. Download the generated image.
+        # Synvoraith AI Poster Creator
+        Create original artwork and finished social posters. Add your own headline, supporting text,
+        company name and call-to-action after the image is generated.
         """
     )
     with gr.Row():
@@ -226,12 +226,12 @@ with gr.Blocks(title="Synvoraith AI Poster Creator", theme=gr.themes.Soft()) as 
             )
             image_type = gr.Dropdown(
                 choices=list(IMAGE_TYPES),
-                value="General image",
+                value="Poster / social media",
                 label="Image category / use case",
             )
             image_style = gr.Dropdown(
                 choices=list(IMAGE_STYLES),
-                value="Photorealistic",
+                value="Digital art",
                 label="Visual style",
             )
             color_palette = gr.Dropdown(
@@ -247,7 +247,7 @@ with gr.Blocks(title="Synvoraith AI Poster Creator", theme=gr.themes.Soft()) as 
             count = gr.Radio(choices=[1, 2], value=1, label="Number of variations")
             aspect_ratio = gr.Dropdown(
                 choices=list(ASPECT_RATIOS),
-                value="Social post square (1:1) · 1024×1024",
+                value="Social post portrait (4:5) · 768×960",
                 label="Output format / resolution",
             )
             seed = gr.Number(value=-1, precision=0, minimum=-1, maximum=2**31 - 2, label="Seed (-1 for random results)")
