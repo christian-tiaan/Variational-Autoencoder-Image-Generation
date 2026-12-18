@@ -31,6 +31,7 @@ jobs:
           space_sdk: gradio
           private: true
           subdirectory: space
+          delete_removed: false
 
       - name: Set up Python for Space hardware configuration
         uses: actions/setup-python@v5
