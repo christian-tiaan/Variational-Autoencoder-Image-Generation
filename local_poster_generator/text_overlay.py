@@ -71,41 +71,44 @@ def render_text_overlay(image, headline="", subheading="", brand_name="", call_t
     panel_color = (0, 0, 0, 178) if text_color == "White" else (255, 255, 255, 220)
     ink = (255, 255, 255, 255) if text_color == "White" else (20, 20, 20, 255)
 
-    overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
-    panel = ImageDraw.Draw(overlay)
-    panel.rounded_rectangle(
-        (margin // 2, panel_top, width - margin // 2, height - margin // 2),
-        radius=max(12, int(width * 0.025)),
-        fill=panel_color,
-    )
-    draw = ImageDraw.Draw(overlay)
-    content_width = width - (margin * 2)
-    y = panel_top + max(18, int(height * 0.035))
-    headline_size = max(22, int(min(width, height) * 0.055))
-    body_size = max(15, int(min(width, height) * 0.028))
-    small_size = max(13, int(min(width, height) * 0.022))
+    if any(fields):
+        overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
+        panel = ImageDraw.Draw(overlay)
+        panel.rounded_rectangle(
+            (margin // 2, panel_top, width - margin // 2, height - margin // 2),
+            radius=max(12, int(width * 0.025)),
+            fill=panel_color,
+        )
+        draw = ImageDraw.Draw(overlay)
+        content_width = width - (margin * 2)
+        y = panel_top + max(18, int(height * 0.035))
+        headline_size = max(22, int(min(width, height) * 0.055))
+        body_size = max(15, int(min(width, height) * 0.028))
+        small_size = max(13, int(min(width, height) * 0.022))
 
-    if headline:
-        font = _font(headline_size, bold=True)
-        for line in _wrap_text(draw, headline, font, content_width, 2):
-            draw.text((margin, y), line, font=font, fill=ink)
-            y += int(headline_size * 1.2)
-    if subheading:
-        y += max(4, int(height * 0.008))
-        font = _font(body_size)
-        for line in _wrap_text(draw, subheading, font, content_width, 3):
-            draw.text((margin, y), line, font=font, fill=ink)
-            y += int(body_size * 1.35)
-    footer_parts = [part for part in (brand_name, call_to_action) if part]
-    if footer_parts:
-        y += max(8, int(height * 0.018))
-        footer_font = _font(small_size, bold=True)
-        footer_text = "   •   ".join(footer_parts)
-        for line in _wrap_text(draw, footer_text, footer_font, content_width, 2):
-            draw.text((margin, y), line, font=footer_font, fill=ink)
-            y += int(small_size * 1.4)
+        if headline:
+            font = _font(headline_size, bold=True)
+            for line in _wrap_text(draw, headline, font, content_width, 2):
+                draw.text((margin, y), line, font=font, fill=ink)
+                y += int(headline_size * 1.2)
+        if subheading:
+            y += max(4, int(height * 0.008))
+            font = _font(body_size)
+            for line in _wrap_text(draw, subheading, font, content_width, 3):
+                draw.text((margin, y), line, font=font, fill=ink)
+                y += int(body_size * 1.35)
+        footer_parts = [part for part in (brand_name, call_to_action) if part]
+        if footer_parts:
+            y += max(8, int(height * 0.018))
+            footer_font = _font(small_size, bold=True)
+            footer_text = "   •   ".join(footer_parts)
+            for line in _wrap_text(draw, footer_text, footer_font, content_width, 2):
+                draw.text((margin, y), line, font=footer_font, fill=ink)
+                y += int(small_size * 1.4)
 
-    result = Image.alpha_composite(base, overlay)
+        result = Image.alpha_composite(base, overlay)
+    else:
+        result = base
     if logo is not None:
         logo_image = logo.convert("RGBA")
         max_logo_size = (max(48, int(width * 0.18)), max(36, int(height * 0.12)))
