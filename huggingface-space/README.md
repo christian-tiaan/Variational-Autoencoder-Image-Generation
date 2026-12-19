@@ -33,6 +33,8 @@ free compute and may not support continuous public generation. Check the officia
 [ZeroGPU documentation](https://huggingface.co/docs/hub/spaces-zerogpu) for current
 eligibility and quota rules.
 
+The free-hosting eligibility currently requires a personal account in good standing, a verified email address, and an account older than 30 days. If the account is not eligible, ZeroGPU hosting may not be available without a paid plan.
+
 ## Model and limits
 
 - Model: `black-forest-labs/FLUX.2-klein-4B` (pretrained; this project does not fine-tune it).
