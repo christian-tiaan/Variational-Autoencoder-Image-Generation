@@ -26,8 +26,10 @@ def test_generation_is_scheduled_with_short_zero_gpu_duration():
     app = (SPACE / "app.py").read_text(encoding="utf-8")
     assert "@spaces.GPU(duration=30)" in app
     assert "num_inference_steps=4" in app
-    assert "width=1024" in app
-    assert "height=1024" in app
+    assert "1024, 1280" in app
+    assert "1280, 720" in app
+    assert "720, 1280" in app
+    assert "output_format" in app
     assert "Optional poster template overlay" in app
     assert "template_opacity" in app
     assert "Flux2KleinPipeline" in app
