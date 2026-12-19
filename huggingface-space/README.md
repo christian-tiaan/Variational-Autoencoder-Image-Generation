@@ -4,6 +4,7 @@ emoji: 🟠
 colorFrom: orange
 colorTo: yellow
 sdk: gradio
+hardware: zero-a10g
 sdk_version: 5.49.1
 python_version: "3.12"
 app_file: app.py
@@ -19,7 +20,7 @@ adds optional poster text and a logo locally. The model is released under Apache
 ## Space setup
 
 1. Create a new **Gradio** Space on Hugging Face.
-2. Select **ZeroGPU** as the Space hardware in its Settings.
+2. The README frontmatter requests `zero-a10g` (the ZeroGPU hardware identifier). Confirm that ZeroGPU is selected in the Space Settings before launching.
 3. Upload the files from this folder to the root of that Space:
    - `app.py`
    - `text_overlay.py`
