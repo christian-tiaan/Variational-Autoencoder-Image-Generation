@@ -40,6 +40,7 @@ The free-hosting eligibility currently requires a personal account in good stand
 
 - Model: `black-forest-labs/FLUX.2-klein-4B` (pretrained; this project does not fine-tune it).
 - Four inference steps, guidance scale 1.0, one 1024×1024 image per request.
+- Optional user-uploaded poster template overlay with adjustable strength, plus optional logo and editable poster text.
 - The original Fashion-MNIST VAE research code remains separate and unchanged.
 - No paid inference API is called by this Space.
 
