@@ -537,7 +537,7 @@ The repository includes a separate text-to-image poster generator powered by the
 
 A lightweight browser-based poster composer is available in `poster-studio/index.html`. It runs without a backend, paid API, account, or model download.
 
-Open the deployed GitHub Pages site at:
+Expected GitHub Pages URL after a successful deployment:
 
 `https://christian-tiaan.github.io/Variational-Autoencoder-Image-Generation/`
 
