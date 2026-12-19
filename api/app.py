@@ -114,7 +114,6 @@ def generate_from_prompt(prompt: str, count: int = 1, output_size: int = 28):
         class_id, class_name = resolve_prompt(prompt)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    validate_output_size(output_size)
     model = load_class_conditional_model()
     import torch
     labels = torch.full((count,), class_id, dtype=torch.long)
@@ -223,6 +222,7 @@ def generate_class_conditional(class_id: int, count: int = 1, output_size: int =
         raise HTTPException(status_code=400, detail="class_id must be between 0 and 9.")
     if count < 1 or count > 16:
         raise HTTPException(status_code=400, detail="count must be between 1 and 16.")
+    validate_output_size(output_size)
     model = load_class_conditional_model()
     import torch
     labels = torch.full((count,), class_id, dtype=torch.long)
