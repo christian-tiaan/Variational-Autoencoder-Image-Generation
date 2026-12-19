@@ -1,4 +1,4 @@
-name: Deploy SDXL-Turbo Space
+name: Deploy FLUX.2 Klein 4B Space
 
 on:
   workflow_dispatch:
@@ -50,7 +50,7 @@ jobs:
               folder_path="huggingface-space",
               repo_id=os.environ["HF_SPACE_ID"],
               repo_type="space",
-              commit_message="Deploy Synvoraith SDXL-Turbo poster generator",
+              commit_message="Deploy Synvoraith FLUX.2 Klein 4B poster generator",
           )
           print(f"Uploaded Space files: {url}")
           PY
