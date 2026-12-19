@@ -579,8 +579,7 @@ The separate `local_poster_generator/` project is an experimental local SDXL-Tur
 ## Free hosted AI poster generation (Hugging Face ZeroGPU)
 
 A separate deploy-ready Gradio Space is provided in [`huggingface-space/`](huggingface-space/).
-It uses pretrained FLUX.2 Klein 4B on Hugging Face ZeroGPU, with one 1024×1024 image per
-request and optional local text/logo overlay. The original VAE research project and
+It uses pretrained FLUX.2 Klein 4B on Hugging Face ZeroGPU, with four selectable poster aspect ratios, optional uploaded template overlay, and local text/logo composition. The original VAE research project and
 the free Render browser composer remain separate.
 
 To publish it while keeping authentication on your Windows computer, use `scripts/deploy_huggingface_space.py` after signing in locally with the Hugging Face CLI. The helper uses the cached local login, creates or prepares the public ZeroGPU Space, and uploads the four app files. Do not add the token to GitHub secrets or share it in chat.
