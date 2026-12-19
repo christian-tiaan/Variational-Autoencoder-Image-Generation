@@ -5,7 +5,7 @@ colorFrom: orange
 colorTo: yellow
 sdk: gradio
 sdk_version: 5.49.1
-python_version: "3.10"
+python_version: "3.12"
 app_file: app.py
 pinned: false
 ---
@@ -25,10 +25,10 @@ adds optional poster text and a logo locally.
    - `text_overlay.py`
    - `requirements.txt`
    - `README.md`
-4. Wait for the Space to build and initialize the model.
+4. Wait for the Space to build and initialize the model. The Space platform supplies its own `spaces` package; do not add it to `requirements.txt`.
 
 The free personal-account ZeroGPU allowance is limited (currently documented as
-5 GPU-minutes per day). Queue times and availability vary. This is not unlimited
+5 GPU-minutes per day). Each generation requests up to 30 seconds of GPU allocation. Queue times and availability vary. This is not unlimited
 free compute and may not support continuous public generation. Check the official
 [ZeroGPU documentation](https://huggingface.co/docs/hub/spaces-zerogpu) for current
 eligibility and quota rules.
