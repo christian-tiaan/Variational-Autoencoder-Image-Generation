@@ -1,0 +1,48 @@
+name: Production VAE generation smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/production-smoke-test.yml"
+      - "api/**"
+      - "model_architecture.py"
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  generate-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Request a generated image from the live API
+        env:
+          API_BASE_URL: https://synvoraith-unified-autoencoder-api.onrender.com
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent \
+            --retry 3 --retry-all-errors --retry-delay 15 \
+            --connect-timeout 20 --max-time 300 \
+            --output generated.png \
+            --write-out "HTTP status: %{http_code}\nContent type: %{content_type}\n" \
+            --request POST "${API_BASE_URL}/generate?count=1"
+          test -s generated.png
+      - name: Validate generated PNG and expected VAE dimensions
+        run: |
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+
+          path = Path("generated.png")
+          with Image.open(path) as image:
+              image.verify()
+          with Image.open(path) as image:
+              assert image.format == "PNG", f"Unexpected format: {image.format}"
+              assert image.size == (28, 28), f"Unexpected dimensions: {image.size}"
+          print("PASS: live API returned a valid 28x28 PNG image.")
+          PY
