@@ -35,7 +35,7 @@ eligibility and quota rules.
 
 ## Model and limits
 
-- Model: `stabilityai/sdxl-turbo` (pretrained; this project does not fine-tune it).
+- Model: `black-forest-labs/FLUX.2-klein-4B` (pretrained; this project does not fine-tune it).
 - Four inference steps, guidance scale 1.0, one 1024×1024 image per request.
 - The original Fashion-MNIST VAE research code remains separate and unchanged.
 - No paid inference API is called by this Space.
