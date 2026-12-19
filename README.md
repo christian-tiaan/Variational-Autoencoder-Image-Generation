@@ -583,7 +583,7 @@ It uses pretrained FLUX.2 Klein 4B on Hugging Face ZeroGPU, with one 1024×1024 
 request and optional local text/logo overlay. The original VAE research project and
 the free Render browser composer remain separate.
 
-To publish it, configure the repository Actions secret `HF_TOKEN` with Hugging Face write access, then run the deployment workflow. It automatically creates or prepares the public ZeroGPU Space and uploads the four files from `huggingface-space/`. The token is used only as an Actions secret and is not stored in repository source.
+To publish it while keeping authentication on your Windows computer, use `scripts/deploy_huggingface_space.py` after signing in locally with the Hugging Face CLI. The helper uses the cached local login, creates or prepares the public ZeroGPU Space, and uploads the four app files. Do not add the token to GitHub secrets or share it in chat.
 
 **Free quota is limited:** Hugging Face currently documents five GPU-minutes per
 day for free accounts, subject to eligibility, queues and availability. This is
