@@ -57,6 +57,15 @@ The application automatically selects CUDA when PyTorch detects a compatible GPU
 - The app uses pretrained model weights. It does not train or fine-tune SDXL-Turbo.
 - The existing VAE remains a separate 28×28 grayscale research model; it is not capable of producing full-resolution photorealistic posters without a different architecture and training dataset.
 
+## Important model licensing note
+
+This optional local prototype uses [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-turbo),
+whose published license is Stability AI's non-commercial community license. The model card
+directs commercial users to a separate Stability AI membership/license. Do not use this
+local SDXL-Turbo prototype for Synvoraith's commercial promotional work unless the
+appropriate commercial rights have been obtained. The hosted ZeroGPU generator uses
+FLUX.2 Klein 4B instead, which is published under Apache 2.0.
+
 ## Included controls
 
 Prompt, image category, visual style, color palette (including a dark charcoal and orange palette with no blue tones), custom color, one or two variations, ten aspect-ratio presets, reproducible seed, optional headline, supporting text, brand name, call-to-action and uploaded brand-logo overlay, plus downloadable gallery output. Poster text and an optional uploaded logo are rendered locally after image generation so the wording stays crisp and branding remains consistent.
