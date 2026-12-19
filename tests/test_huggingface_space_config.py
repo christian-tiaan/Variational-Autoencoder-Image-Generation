@@ -1,0 +1,29 @@
+from pathlib import Path
+import re
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPACE = ROOT / "huggingface-space"
+
+
+def test_zero_gpu_platform_manages_spaces_package():
+    requirements = (SPACE / "requirements.txt").read_text(encoding="utf-8")
+    packages = [
+        re.split(r"[<>=!~\[]", line.strip(), maxsplit=1)[0].lower()
+        for line in requirements.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    assert "spaces" not in packages
+
+
+def test_zero_gpu_space_uses_supported_python_version():
+    readme = (SPACE / "README.md").read_text(encoding="utf-8")
+    assert re.search(r'^python_version:\s*["\']?3\.12["\']?\s*$', readme, re.MULTILINE)
+
+
+def test_generation_is_scheduled_with_short_zero_gpu_duration():
+    app = (SPACE / "app.py").read_text(encoding="utf-8")
+    assert "@spaces.GPU(duration=30)" in app
+    assert "num_inference_steps=4" in app
+    assert "width=512" in app
+    assert "height=512" in app
