@@ -10,8 +10,10 @@ jobs:
   deploy:
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out repository
+      - name: Check out poster generator source branch
         uses: actions/checkout@v4
+        with:
+          ref: huggingface-zero-gpu-space
 
       - name: Set up Python
         uses: actions/setup-python@v5
