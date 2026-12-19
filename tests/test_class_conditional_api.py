@@ -25,3 +25,9 @@ def test_class_conditional_generation_rejects_unknown_class_before_loading():
 def test_class_conditional_generation_rejects_invalid_count_before_loading():
     response = client.post("/generate/class-conditional?class_id=2&count=17")
     assert response.status_code == 400
+
+
+def test_class_conditional_generation_rejects_unsupported_output_size_before_loading():
+    response = client.post("/generate/class-conditional?class_id=2&count=1&output_size=64")
+    assert response.status_code == 400
+    assert "output_size" in response.json()["detail"]
