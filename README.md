@@ -572,7 +572,7 @@ The template and logo are loaded locally by the browser; they are not uploaded t
 
 This hosted Poster Studio is a Canvas-based graphic composer. It places editable text and branding over a selected background/template and exports a PNG. The creative-direction field helps guide the poster copy, but it does **not** generate new photographic or illustrated artwork from a prompt, and it does not call a hosted AI image-generation API.
 
-The separate `local_poster_generator/` project provides an FLUX.2 Klein 4B diffusion interface intended for local CPU/GPU execution. It is not part of the hosted static site, and end-to-end inference on the user's hardware has not yet been verified. The Fashion-MNIST VAE research model remains a separate project component and is not the image engine used by Poster Studio.
+The separate `local_poster_generator/` project is an experimental local SDXL-Turbo interface, not part of the hosted static site. SDXL-Turbo is published under Stability AI's non-commercial community license; do not use that local prototype for Synvoraith commercial work without the appropriate commercial rights. The hosted FLUX.2 Klein 4B Space is a separate Apache 2.0 model deployment. The Fashion-MNIST VAE research model remains separate and is not the image engine used by Poster Studio.
 
 
 
@@ -583,10 +583,7 @@ It uses pretrained FLUX.2 Klein 4B on Hugging Face ZeroGPU, with one 1024×1024 
 request and optional local text/logo overlay. The original VAE research project and
 the free Render browser composer remain separate.
 
-To publish it, create a Gradio Space in your Hugging Face account, select ZeroGPU
-hardware in Space settings, and upload the four files from `huggingface-space/`
-to the Space repository root. This final account action requires access to your
-Hugging Face account; no access token is stored in this GitHub repository.
+To publish it, configure the repository Actions secret `HF_TOKEN` with Hugging Face write access, then run the deployment workflow. It automatically creates or prepares the public ZeroGPU Space and uploads the four files from `huggingface-space/`. The token is used only as an Actions secret and is not stored in repository source.
 
 **Free quota is limited:** Hugging Face currently documents five GPU-minutes per
 day for free accounts, subject to eligibility, queues and availability. This is
