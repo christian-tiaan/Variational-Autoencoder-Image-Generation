@@ -45,3 +45,18 @@ eligibility and quota rules.
 The existing Render Poster Studio is a no-backend browser composer. It remains
 available even when ZeroGPU quota is exhausted. This Space is the separate
 prompt-to-image component.
+
+
+## Optional one-click deployment from GitHub Actions
+
+The repository includes a manual workflow at
+`.github/workflows/deploy-huggingface-space.yml`. After creating the Gradio
+ZeroGPU Space and selecting ZeroGPU hardware, add these two **Actions secrets**
+in the GitHub repository:
+
+- `HF_TOKEN`: a Hugging Face access token with write access to the Space.
+- `HF_SPACE_ID`: the Space ID in `account-name/space-name` format.
+
+Then open the repository's **Actions** tab, choose **Deploy SDXL-Turbo Space**,
+and select **Run workflow**. The workflow uploads only the files in this folder.
+Never paste the token into source files, issues, or chat messages.
