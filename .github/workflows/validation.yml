@@ -53,6 +53,18 @@ jobs:
           PY
           node --check /tmp/poster-studio.js
 
+      - name: Install browser test dependencies
+        run: npm install --no-save playwright@1.57.0
+        working-directory: poster-studio
+
+      - name: Install Chromium for browser smoke tests
+        run: npx playwright install chromium
+        working-directory: poster-studio
+
+      - name: Run Poster Studio browser smoke tests
+        run: npm run test:smoke
+        working-directory: poster-studio
+
       - name: Validate all Jupyter notebook JSON files
         run: |
           python - <<'PY'
