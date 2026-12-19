@@ -44,7 +44,6 @@ jobs:
       - name: Train sharpness-aware Fashion-MNIST VAE
         run: |
           python sharpness_aware_experiment.py \
-            --dataset fashion \
             --epochs 8 \
             --batch-size 128 \
             --latent-dim 32 \
