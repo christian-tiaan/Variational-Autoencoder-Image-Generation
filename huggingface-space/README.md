@@ -19,14 +19,11 @@ adds optional poster text and a logo locally. The model is released under Apache
 
 ## Space setup
 
-1. Create a new **Gradio** Space on Hugging Face.
-2. The README frontmatter requests `zero-a10g` (the ZeroGPU hardware identifier). Confirm that ZeroGPU is selected in the Space Settings before launching.
-3. Upload the files from this folder to the root of that Space:
-   - `app.py`
-   - `text_overlay.py`
-   - `requirements.txt`
-   - `README.md`
-4. Wait for the Space to build and initialize the model. The Space platform supplies its own `spaces` package; do not add it to `requirements.txt`.
+1. Configure the repository Actions secret `HF_TOKEN` with write access to create and update Spaces.
+2. Run **Deploy FLUX.2 Klein 4B Space** from the GitHub Actions tab. The workflow creates the public Space with the `zero-a10g` hardware identifier and uploads the app files.
+3. Wait for the Space to build and initialize the model. The Space platform supplies its own `spaces` package; do not add it to `requirements.txt`.
+
+For manual publishing instead, create a Gradio Space, select ZeroGPU hardware, and upload the four files from this folder.
 
 The free personal-account ZeroGPU allowance is limited (currently documented as
 5 GPU-minutes per day). Each generation requests up to 30 seconds of GPU allocation. Queue times and availability vary. This is not unlimited
