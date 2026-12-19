@@ -14,7 +14,7 @@ pinned: false
 # Synvoraith AI Poster Generator
 
 A Gradio app prepared for Hugging Face Spaces **ZeroGPU**. It uses the pretrained
-`black-forest-labs/FLUX.2-klein-4B` model to generate one 1024×1024 image per request, then
+`black-forest-labs/FLUX.2-klein-4B` model to generate artwork in four selectable aspect ratios, then
 adds optional poster text and a logo locally. The model is released under Apache 2.0, including commercial use subject to the license terms.
 
 ## Space setup
