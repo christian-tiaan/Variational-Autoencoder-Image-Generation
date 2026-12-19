@@ -5,11 +5,11 @@ import random
 import gradio as gr
 import spaces
 import torch
-from diffusers import AutoPipelineForText2Image
+from diffusers import Flux2KleinPipeline
 
 from text_overlay import render_text_overlay
 
-MODEL_ID = "stabilityai/sdxl-turbo"
+MODEL_ID = "black-forest-labs/FLUX.2-klein-4B"
 MAX_PROMPT_LENGTH = 500
 MAX_HEADLINE_LENGTH = 100
 MAX_SUPPORT_LENGTH = 180
@@ -19,8 +19,7 @@ MAX_SUPPORT_LENGTH = 180
 print(f"Loading {MODEL_ID} for Hugging Face ZeroGPU...")
 pipe = AutoPipelineForText2Image.from_pretrained(
     MODEL_ID,
-    torch_dtype=torch.float16,
-    variant="fp16",
+    torch_dtype=torch.bfloat16,
 )
 pipe.to("cuda")
 
@@ -51,9 +50,9 @@ def generate_poster(prompt, headline, supporting_text, brand, call_to_action, te
                 "no text, no letters, no logos, no watermark."
             ),
             num_inference_steps=4,
-            guidance_scale=0.0,
-            width=512,
-            height=512,
+            guidance_scale=1.0,
+            width=1024,
+            height=1024,
             generator=torch.Generator(device="cuda").manual_seed(actual_seed),
         )
         if not result.images:
@@ -67,7 +66,7 @@ def generate_poster(prompt, headline, supporting_text, brand, call_to_action, te
             text_color,
             logo,
         )
-        return poster, f"Generated with SDXL-Turbo · 512×512 · seed {actual_seed}"
+        return poster, f"Generated with FLUX.2 Klein 4B · 1024×1024 · seed {actual_seed}"
     except gr.Error:
         raise
     except torch.cuda.OutOfMemoryError as exc:
