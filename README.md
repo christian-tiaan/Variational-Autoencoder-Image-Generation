@@ -522,14 +522,14 @@ A passing file check is not scientific or legal approval. Manually review the mo
 
 ## Synvoraith Text-to-Image Poster Generator (free local app)
 
-The repository includes a separate text-to-image poster generator powered by the pretrained Stability AI SDXL-Turbo model. It runs locally on the user's computer with the free Gradio Python library. It does not require a Hugging Face Space, paid hosting plan, hosted inference API, subscription, or paid API key.
+The repository includes a separate text-to-image poster generator powered by the pretrained Stability AI FLUX.2 Klein 4B model. It runs locally on the user's computer with the free Gradio Python library. It does not require a Hugging Face Space, paid hosting plan, hosted inference API, subscription, or paid API key.
 
 - Application: `local_poster_generator/app.py`
 - Local dependencies: `local_poster_generator/requirements.txt`
 - Setup and run guide: [LOCAL_POSTER_GENERATOR.md](LOCAL_POSTER_GENERATOR.md)
 - Convenience entry point: `app.py`
 - The app selects CUDA when available and otherwise falls back to CPU; CPU generation may be very slow and memory-intensive.
-- The generator uses pretrained SDXL-Turbo; it does not train a general-purpose VAE or fine-tune weights for each prompt.
+- The generator uses pretrained FLUX.2 Klein 4B; it does not train a general-purpose VAE or fine-tune weights for each prompt.
 - The first run downloads model weights. Generation then runs on the local device; the app is not a public hosted website and is unavailable when the computer is offline.
 - Repository tests validate the local app contract but do not replace a real image-generation test on the target computer.
 
@@ -547,7 +547,7 @@ The browser studio supports editable headlines and supporting copy, company name
 
 GitHub Pages deployment was attempted but could not enable Pages because the connected integration returned `Resource not accessible by integration`. The inactive Pages workflow has been removed to avoid repeated failed deployments. Render Static Site is the active hosting route.
 
-For prompt-to-image diffusion, use the separate `local_poster_generator/` app described in [LOCAL_POSTER_GENERATOR.md](LOCAL_POSTER_GENERATOR.md). That app runs SDXL-Turbo on the user's own computer; it is not a free hosted inference endpoint.
+For prompt-to-image diffusion, use the separate `local_poster_generator/` app described in [LOCAL_POSTER_GENERATOR.md](LOCAL_POSTER_GENERATOR.md). That app runs FLUX.2 Klein 4B on the user's own computer; it is not a free hosted inference endpoint.
 
 ## Synvoraith AI Poster Studio
 
@@ -572,14 +572,14 @@ The template and logo are loaded locally by the browser; they are not uploaded t
 
 This hosted Poster Studio is a Canvas-based graphic composer. It places editable text and branding over a selected background/template and exports a PNG. The creative-direction field helps guide the poster copy, but it does **not** generate new photographic or illustrated artwork from a prompt, and it does not call a hosted AI image-generation API.
 
-The separate `local_poster_generator/` project provides an SDXL-Turbo diffusion interface intended for local CPU/GPU execution. It is not part of the hosted static site, and end-to-end inference on the user's hardware has not yet been verified. The Fashion-MNIST VAE research model remains a separate project component and is not the image engine used by Poster Studio.
+The separate `local_poster_generator/` project provides an FLUX.2 Klein 4B diffusion interface intended for local CPU/GPU execution. It is not part of the hosted static site, and end-to-end inference on the user's hardware has not yet been verified. The Fashion-MNIST VAE research model remains a separate project component and is not the image engine used by Poster Studio.
 
 
 
 ## Free hosted AI poster generation (Hugging Face ZeroGPU)
 
 A separate deploy-ready Gradio Space is provided in [`huggingface-space/`](huggingface-space/).
-It uses pretrained SDXL-Turbo on Hugging Face ZeroGPU, with one 512×512 image per
+It uses pretrained FLUX.2 Klein 4B on Hugging Face ZeroGPU, with one 512×512 image per
 request and optional local text/logo overlay. The original VAE research project and
 the free Render browser composer remain separate.
 
@@ -597,5 +597,5 @@ not unlimited free inference. See the
 For repeatable publishing, the repository includes a manual GitHub Actions workflow:
 `.github/workflows/deploy-huggingface-space.yml`. Configure repository Actions
 secrets `HF_TOKEN` (write access to your Space) and `HF_SPACE_ID`
-(`account-name/space-name`), then run **Deploy SDXL-Turbo Space** from the Actions
+(`account-name/space-name`), then run **Deploy FLUX.2 Klein 4B Space** from the Actions
 tab. Do not put access tokens in source code or chat.
