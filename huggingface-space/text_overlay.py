@@ -56,7 +56,7 @@ def render_text_overlay(image, headline="", subheading="", brand_name="", call_t
         (call_to_action or "").strip(),
     ]
     headline, subheading, brand_name, call_to_action = fields
-    if not any(fields) and logo is None:
+    if not any(fields) and logo is None and template is None:
         return image
     if len(headline) > 100 or len(subheading) > 180 or len(brand_name) > 50 or len(call_to_action) > 60:
         raise ValueError("Poster text exceeds the supported character limits.")
