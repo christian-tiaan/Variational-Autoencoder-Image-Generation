@@ -28,3 +28,5 @@ def test_generation_is_scheduled_with_short_zero_gpu_duration():
     assert "width=1024" in app
     assert "height=1024" in app
     assert "Flux2KleinPipeline" in app
+    assert 'MODEL_ID = "black-forest-labs/FLUX.2-klein-4B"' in app
+    assert "stabilityai/sdxl-turbo" not in app
