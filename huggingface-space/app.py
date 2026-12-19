@@ -25,7 +25,7 @@ pipe = AutoPipelineForText2Image.from_pretrained(
 pipe.to("cuda")
 
 
-@spaces.GPU(duration=60)
+@spaces.GPU(duration=30)
 def generate_poster(prompt, headline, supporting_text, brand, call_to_action, text_color, logo, seed):
     prompt = (prompt or "").strip()
     if not prompt:
