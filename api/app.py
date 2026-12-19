@@ -27,6 +27,33 @@ CHECKPOINT_URL = os.getenv(
 CHECKPOINT_SHA256 = "892a15e11e73093060e84223e735874353944598b242ba146b39cee7fd12b441"
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_IMAGE_PIXELS = 20_000_000
+
+
+SUPPORTED_OUTPUT_SIZES = (28, 112, 224, 448)
+
+
+def validate_output_size(output_size: int) -> int:
+    if output_size not in SUPPORTED_OUTPUT_SIZES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"output_size must be one of {', '.join(map(str, SUPPORTED_OUTPUT_SIZES))}.",
+        )
+    return output_size
+
+
+def render_image_grid(images, output_size: int) -> Image.Image:
+    """Render model-native 28px samples at a selectable export size."""
+    validate_output_size(output_size)
+    count = len(images)
+    columns = min(count, 4)
+    rows = (count + columns - 1) // columns
+    grid = Image.new("L", (columns * output_size, rows * output_size))
+    for index, item in enumerate(images):
+        tile = Image.fromarray(item[0], mode="L")
+        if output_size != 28:
+            tile = tile.resize((output_size, output_size), Image.Resampling.LANCZOS)
+        grid.paste(tile, ((index % columns) * output_size, (index // columns) * output_size))
+    return grid
 MIME_FORMATS = {
     "image/png": "PNG",
     "image/jpeg": "JPEG",
@@ -78,24 +105,23 @@ except ImportError:  # Support running the API as a top-level module on Render.
 
 
 @app.post("/generate/prompt")
-def generate_from_prompt(prompt: str, count: int = 1):
+def generate_from_prompt(prompt: str, count: int = 1, output_size: int = 28):
     """Generate from a supported clothing prompt via category-conditioned VAE."""
     if count < 1 or count > 16:
         raise HTTPException(status_code=400, detail="count must be between 1 and 16.")
+    validate_output_size(output_size)
     try:
         class_id, class_name = resolve_prompt(prompt)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    validate_output_size(output_size)
     model = load_class_conditional_model()
     import torch
     labels = torch.full((count,), class_id, dtype=torch.long)
     with torch.inference_mode():
         images = model.generate(labels).cpu().numpy()
     images = (images.clip(0.0, 1.0) * 255).astype("uint8")
-    rows = (count + 3) // 4
-    grid = Image.new("L", (min(count, 4) * 28, rows * 28))
-    for index, item in enumerate(images):
-        grid.paste(Image.fromarray(item[0], mode="L"), ((index % 4) * 28, (index // 4) * 28))
+    grid = render_image_grid(images, output_size)
     output = io.BytesIO()
     grid.save(output, format="PNG")
     output.seek(0)
@@ -192,7 +218,7 @@ def class_conditional_status():
 
 
 @app.post("/generate/class-conditional")
-def generate_class_conditional(class_id: int, count: int = 1):
+def generate_class_conditional(class_id: int, count: int = 1, output_size: int = 28):
     if class_id < 0 or class_id > 9:
         raise HTTPException(status_code=400, detail="class_id must be between 0 and 9.")
     if count < 1 or count > 16:
@@ -203,10 +229,7 @@ def generate_class_conditional(class_id: int, count: int = 1):
     with torch.inference_mode():
         images = model.generate(labels).cpu().numpy()
     images = (images.clip(0.0, 1.0) * 255).astype("uint8")
-    rows = (count + 3) // 4
-    grid = Image.new("L", (min(count, 4) * 28, rows * 28))
-    for index, item in enumerate(images):
-        grid.paste(Image.fromarray(item[0], mode="L"), ((index % 4) * 28, (index // 4) * 28))
+    grid = render_image_grid(images, output_size)
     output = io.BytesIO()
     grid.save(output, format="PNG")
     output.seek(0)
@@ -315,9 +338,10 @@ def model_status():
 
 
 @app.post("/generate")
-def generate(count: int = 1):
+def generate(count: int = 1, output_size: int = 28):
     if count < 1 or count > 16:
         raise HTTPException(status_code=400, detail="count must be between 1 and 16.")
+    validate_output_size(output_size)
     model = load_model()
     import torch
     import numpy as np
@@ -325,11 +349,7 @@ def generate(count: int = 1):
     with torch.inference_mode():
         images = model.generate(count, device=_device).cpu().numpy()
     images = (images.clip(0.0, 1.0) * 255).astype("uint8")
-    rows = (count + 3) // 4
-    grid = Image.new("L", (min(count, 4) * 28, rows * 28))
-    for index, item in enumerate(images):
-        tile = Image.fromarray(item[0], mode="L")
-        grid.paste(tile, ((index % 4) * 28, (index // 4) * 28))
+    grid = render_image_grid(images, output_size)
     output = io.BytesIO()
     grid.save(output, format="PNG")
     output.seek(0)
@@ -337,7 +357,8 @@ def generate(count: int = 1):
 
 
 @app.post("/denoise")
-async def denoise(file: UploadFile = File(...)):
+async def denoise(file: UploadFile = File(...), output_size: int = 28):
+    validate_output_size(output_size)
     expected_format = MIME_FORMATS.get(file.content_type or "")
     if expected_format is None:
         raise HTTPException(status_code=415, detail="Upload a PNG, JPEG, WEBP, or BMP image.")
@@ -371,6 +392,9 @@ async def denoise(file: UploadFile = File(...)):
         result = model.denoise(tensor).cpu()
     output = io.BytesIO()
     denoised = (result.numpy()[0, 0].clip(0.0, 1.0) * 255).astype("uint8")
-    Image.fromarray(denoised, mode="L").save(output, format="PNG")
+    denoised_image = Image.fromarray(denoised, mode="L")
+    if output_size != 28:
+        denoised_image = denoised_image.resize((output_size, output_size), Image.Resampling.LANCZOS)
+    denoised_image.save(output, format="PNG")
     output.seek(0)
     return StreamingResponse(output, media_type="image/png", headers={"Cache-Control": "no-store"})
