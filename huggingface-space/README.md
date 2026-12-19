@@ -55,12 +55,8 @@ prompt-to-image component.
 
 The repository includes a manual workflow at
 `.github/workflows/deploy-huggingface-space.yml`. After creating the Gradio
-ZeroGPU Space and selecting ZeroGPU hardware, add these two **Actions secrets**
-in the GitHub repository:
+ZeroGPU Space and selecting ZeroGPU hardware, add one **Actions secret** in the GitHub repository:
 
-- `HF_TOKEN`: a Hugging Face access token with write access to the Space.
-- `HF_SPACE_ID`: the Space ID in `account-name/space-name` format.
+- `HF_TOKEN`: a Hugging Face access token with write access to create and update Spaces.
 
-Then open the repository's **Actions** tab, choose **Deploy FLUX.2 Klein 4B Space**,
-and select **Run workflow**. The workflow uploads only the files in this folder.
-Never paste the token into source files, issues, or chat messages.
+The workflow creates or prepares the public ZeroGPU Space `christian1999123/synvoraith-text-to-image` automatically, then uploads the files in this folder. If you prefer a different Space ID, add a repository Actions variable named `HF_SPACE_ID` with the value `account-name/space-name`. Run **Deploy FLUX.2 Klein 4B Space** from the Actions tab. Never paste the token into source files, issues, or chat messages.
