@@ -541,7 +541,7 @@ Render deployment target:
 
 `https://synvoraith-poster-studio.onrender.com`
 
-The static-site service has been created from the `poster-studio/` directory on the `huggingface-zero-gpu-space` branch. Its first deployment is still in progress; do not treat the URL as verified live until Render reports a successful deploy and the page loads in a browser.
+The static-site service has been created from the `poster-studio/` directory on the `huggingface-zero-gpu-space` branch. Render reports the first deployment as `live`. The deployment status is confirmed by Render, although an independent browser fetch could not be completed in this environment; open the URL above to confirm the page from your device.
 
 The browser studio supports editable headlines and supporting copy, company name and call-to-action, logo upload, four poster formats, four visual palettes, a live canvas preview, and PNG export. It is a template-based graphic composition tool; it does **not** generate photographic artwork or run SDXL diffusion in the cloud.
 
