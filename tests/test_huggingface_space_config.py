@@ -18,6 +18,7 @@ def test_zero_gpu_platform_manages_spaces_package():
 
 def test_zero_gpu_space_uses_supported_python_version():
     readme = (SPACE / "README.md").read_text(encoding="utf-8")
+    assert "hardware: zero-a10g" in readme
     assert re.search(r'^python_version:\s*["\']?3\.12["\']?\s*$', readme, re.MULTILINE)
 
 
