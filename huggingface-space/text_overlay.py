@@ -47,7 +47,7 @@ def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font, max_width: int, max_l
     return lines
 
 
-def render_text_overlay(image, headline="", subheading="", brand_name="", call_to_action="", text_color="White", logo=None):
+def render_text_overlay(image, headline="", subheading="", brand_name="", call_to_action="", text_color="White", logo=None, template=None, template_opacity=0.35):
     """Add optional crisp, editable poster copy to a generated PIL image."""
     fields = [
         (headline or "").strip(),
@@ -63,8 +63,27 @@ def render_text_overlay(image, headline="", subheading="", brand_name="", call_t
     if text_color not in {"White", "Black"}:
         raise ValueError("Text color must be White or Black.")
 
+    if not isinstance(template_opacity, (int, float)) or not 0.0 <= float(template_opacity) <= 1.0:
+        raise ValueError("Template opacity must be between 0 and 1.")
+
     base = image.convert("RGBA")
     width, height = base.size
+    if template is not None and template_opacity > 0:
+        template_layer = template.convert("RGBA")
+        scale = max(width / template_layer.width, height / template_layer.height)
+        resized_size = (
+            max(width, round(template_layer.width * scale)),
+            max(height, round(template_layer.height * scale)),
+        )
+        template_layer = template_layer.resize(resized_size, Image.Resampling.LANCZOS)
+        left = (template_layer.width - width) // 2
+        top = (template_layer.height - height) // 2
+        template_layer = template_layer.crop((left, top, left + width, top + height))
+        template_alpha = template_layer.getchannel("A").point(
+            lambda value: round(value * float(template_opacity))
+        )
+        template_layer.putalpha(template_alpha)
+        base = Image.alpha_composite(base, template_layer)
     margin = max(20, int(width * 0.055))
     panel_height = int(height * 0.46)
     panel_top = height - panel_height
