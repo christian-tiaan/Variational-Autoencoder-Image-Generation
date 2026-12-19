@@ -543,7 +543,7 @@ Render deployment target:
 
 The static-site service has been created from the `poster-studio/` directory on the `huggingface-zero-gpu-space` branch. Render reports the first deployment as `live`. The deployment status is confirmed by Render, although an independent browser fetch could not be completed in this environment; open the URL above to confirm the page from your device.
 
-The browser studio supports editable headlines and supporting copy, company name and call-to-action, logo upload, four poster formats, four visual palettes, a live canvas preview, and PNG export. It is a template-based graphic composition tool; it does **not** generate photographic artwork or run SDXL diffusion in the cloud.
+The browser studio supports editable headlines and supporting copy, company name and call-to-action, custom poster-template/background upload, optional logo upload, overlay strength and image-fit controls, four poster formats, four visual palettes, a live canvas preview, and PNG export. It is a template-based graphic composition tool; it does **not** generate photographic artwork or run SDXL diffusion in the cloud.
 
 GitHub Pages deployment was attempted but could not enable Pages because the connected integration returned `Resource not accessible by integration`. The Render Static Site is the alternative hosting route. The Pages workflow remains in the repository but is not the active deployment target.
 
