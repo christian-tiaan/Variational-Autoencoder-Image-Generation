@@ -25,7 +25,7 @@ pipe.to("cuda")
 
 
 @spaces.GPU(duration=30)
-def generate_poster(prompt, headline, supporting_text, brand, call_to_action, text_color, logo, seed):
+def generate_poster(prompt, headline, supporting_text, brand, call_to_action, text_color, logo, template, template_opacity, seed):
     prompt = (prompt or "").strip()
     if not prompt:
         raise gr.Error("Enter a prompt describing the poster artwork.")
@@ -65,6 +65,8 @@ def generate_poster(prompt, headline, supporting_text, brand, call_to_action, te
             call_to_action,
             text_color,
             logo,
+            template,
+            template_opacity,
         )
         return poster, f"Generated with FLUX.2 Klein 4B · 1024×1024 · seed {actual_seed}"
     except gr.Error:
@@ -115,6 +117,8 @@ with gr.Blocks(
             with gr.Row():
                 text_color = gr.Radio(["White", "Black"], value="White", label="Poster text colour")
                 seed = gr.Number(value=-1, precision=0, label="Seed (-1 = random)")
+            template = gr.Image(type="pil", label="Optional poster template overlay (PNG/JPG)", sources=["upload"], height=140)
+            template_opacity = gr.Slider(0, 1, value=0.35, step=0.05, label="Template overlay strength")
             logo = gr.Image(type="pil", label="Optional logo upload", sources=["upload"], height=120)
             generate = gr.Button("Generate poster", variant="primary")
         with gr.Column(scale=1):
@@ -128,7 +132,7 @@ with gr.Blocks(
             )
     generate.click(
         fn=generate_poster,
-        inputs=[prompt, headline, supporting_text, brand, call_to_action, text_color, logo, seed],
+        inputs=[prompt, headline, supporting_text, brand, call_to_action, text_color, logo, template, template_opacity, seed],
         outputs=[output, status],
     )
 
