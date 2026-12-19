@@ -574,3 +574,21 @@ This hosted Poster Studio is a Canvas-based graphic composer. It places editable
 
 The separate `local_poster_generator/` project provides an SDXL-Turbo diffusion interface intended for local CPU/GPU execution. It is not part of the hosted static site, and end-to-end inference on the user's hardware has not yet been verified. The Fashion-MNIST VAE research model remains a separate project component and is not the image engine used by Poster Studio.
 
+
+
+## Free hosted AI poster generation (Hugging Face ZeroGPU)
+
+A separate deploy-ready Gradio Space is provided in [`huggingface-space/`](huggingface-space/).
+It uses pretrained SDXL-Turbo on Hugging Face ZeroGPU, with one 512×512 image per
+request and optional local text/logo overlay. The original VAE research project and
+the free Render browser composer remain separate.
+
+To publish it, create a Gradio Space in your Hugging Face account, select ZeroGPU
+hardware in Space settings, and upload the four files from `huggingface-space/`
+to the Space repository root. This final account action requires access to your
+Hugging Face account; no access token is stored in this GitHub repository.
+
+**Free quota is limited:** Hugging Face currently documents five GPU-minutes per
+day for free accounts, subject to eligibility, queues and availability. This is
+not unlimited free inference. See the
+[official ZeroGPU documentation](https://huggingface.co/docs/hub/spaces-zerogpu).
