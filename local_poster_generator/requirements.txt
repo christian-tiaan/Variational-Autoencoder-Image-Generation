@@ -1,0 +1,9 @@
+# Free local poster generator dependencies
+# Install PyTorch separately using the official selector for your operating system
+# and CPU/CUDA configuration: https://pytorch.org/get-started/locally/
+gradio>=5.0,<7
+diffusers>=0.35.1,<1
+transformers>=4.45,<5
+accelerate>=1.0
+safetensors>=0.4
+pillow>=10.0

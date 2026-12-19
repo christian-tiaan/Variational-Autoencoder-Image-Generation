@@ -1,0 +1,38 @@
+name: Poster Studio browser tests
+
+on:
+  push:
+    branches: [main, huggingface-zero-gpu-space]
+    paths:
+      - "poster-studio/**"
+      - ".github/workflows/poster-studio-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "poster-studio/**"
+      - ".github/workflows/poster-studio-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: poster-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: poster-studio/package.json
+      - name: Install Playwright
+        run: npm install --no-save playwright@1.57.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser smoke tests
+        run: npm run test:smoke

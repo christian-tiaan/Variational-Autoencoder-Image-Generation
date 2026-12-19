@@ -1,0 +1,11 @@
+{
+  "name": "synvoraith-poster-studio-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:smoke": "node tests/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.57.0"
+  }
+}

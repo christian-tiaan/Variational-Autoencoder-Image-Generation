@@ -2,7 +2,7 @@ name: Repository validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, huggingface-zero-gpu-space]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
 jobs:
   validate:
     name: Validate Python, tests, and notebooks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Check out repository
@@ -38,6 +38,32 @@ jobs:
         env:
           PYTHONPATH: .
         run: pytest -q
+
+      - name: Check browser Poster Studio JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          html = Path("poster-studio/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script[^>]*>([\s\S]*?)</script>", html, re.IGNORECASE)
+          if not scripts or not any(script.strip() for script in scripts):
+              raise SystemExit("Poster Studio has no inline JavaScript to validate")
+          Path("/tmp/poster-studio.js").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/poster-studio.js
+
+      - name: Install browser test dependencies
+        run: npm install --no-save playwright@1.57.0
+        working-directory: poster-studio
+
+      - name: Install Chromium for browser smoke tests
+        run: npx playwright install chromium
+        working-directory: poster-studio
+
+      - name: Run Poster Studio browser smoke tests
+        run: npm run test:smoke
+        working-directory: poster-studio
 
       - name: Validate all Jupyter notebook JSON files
         run: |

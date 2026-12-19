@@ -519,3 +519,73 @@ python prepare_release.py --version 0.1.0 --allow-incomplete
 Successful packaging creates `release/unified-autoencoder-0.1.0.zip`, `RELEASE_MANIFEST.json` (SHA-256 and byte size for each included artifact), `RELEASE_CHECKLIST.md`, and `RELEASE_READINESS.json`. The archive includes evaluation evidence, model card, metadata, and final VAE checkpoints. It does not include training data.
 
 A passing file check is not scientific or legal approval. Manually review the model card, source revision, checkpoint-to-report correspondence, dependency versions, dataset/artifact redistribution permissions, license, and archive contents before publishing. This script does not train, evaluate, or publish a GitHub Release.
+
+## Synvoraith Text-to-Image Poster Generator (free local app)
+
+The repository includes a separate text-to-image poster generator powered by the pretrained Stability AI FLUX.2 Klein 4B model. It runs locally on the user's computer with the free Gradio Python library. It does not require a Hugging Face Space, paid hosting plan, hosted inference API, subscription, or paid API key.
+
+- Application: `local_poster_generator/app.py`
+- Local dependencies: `local_poster_generator/requirements.txt`
+- Setup and run guide: [LOCAL_POSTER_GENERATOR.md](LOCAL_POSTER_GENERATOR.md)
+- Convenience entry point: `app.py`
+- The app selects CUDA when available and otherwise falls back to CPU; CPU generation may be very slow and memory-intensive.
+- The generator uses pretrained FLUX.2 Klein 4B; it does not train a general-purpose VAE or fine-tune weights for each prompt.
+- The first run downloads model weights. Generation then runs on the local device; the app is not a public hosted website and is unavailable when the computer is offline.
+- Repository tests validate the local app contract but do not replace a real image-generation test on the target computer.
+
+## Synvoraith browser Poster Studio (free)
+
+A lightweight browser-based poster composer is available in `poster-studio/index.html`. It runs without a backend, paid API, account, or model download.
+
+Render deployment target:
+
+`https://synvoraith-poster-studio.onrender.com`
+
+The static-site service has been created from the `poster-studio/` directory on the `huggingface-zero-gpu-space` branch. Render reports the first deployment as `live`. The deployment status is confirmed by Render, although an independent browser fetch could not be completed in this environment; open the URL above to confirm the page from your device.
+
+The browser studio supports editable headlines and supporting copy, company name and call-to-action, custom poster-template/background upload, optional logo upload, overlay strength and image-fit controls, four poster formats, four visual palettes, a live canvas preview, and PNG export. It is a template-based graphic composition tool; it does **not** generate photographic artwork or run SDXL diffusion in the cloud.
+
+GitHub Pages deployment was attempted but could not enable Pages because the connected integration returned `Resource not accessible by integration`. The inactive Pages workflow has been removed to avoid repeated failed deployments. Render Static Site is the active hosting route.
+
+For prompt-to-image diffusion, use the separate `local_poster_generator/` app described in [LOCAL_POSTER_GENERATOR.md](LOCAL_POSTER_GENERATOR.md). That app runs FLUX.2 Klein 4B on the user's own computer; it is not a free hosted inference endpoint.
+
+## Synvoraith AI Poster Studio
+
+A separate browser-based poster composer is available at:
+
+**Live app:** https://synvoraith-poster-studio.onrender.com
+
+The app is hosted as a free Render static site from the `poster-studio/` directory. It runs in the visitor's browser and does not require an account, API key, backend, or paid inference service.
+
+### Use your own Synvoraith template and logo
+
+1. Open the live app.
+2. Under **Your poster template / background image**, select the orange/gold futuristic HUD template supplied for the Synvoraith poster designs.
+3. Set **Template image fit** to **Fit entire image** to preserve the full template, or **Fill poster** to crop it to the selected poster format.
+4. Adjust **Dark overlay** so the headline remains readable over the template.
+5. Under **Optional logo image**, select the preferred transparent logo file if the chosen template does not already contain the logo.
+6. Edit the headline, supporting message, brand and call to action, then choose **Generate poster** and **Download PNG**.
+
+The template and logo are loaded locally by the browser; they are not uploaded to Render. Re-select them when starting a new browser session.
+
+### Honest capability boundary
+
+This hosted Poster Studio is a Canvas-based graphic composer. It places editable text and branding over a selected background/template and exports a PNG. The creative-direction field helps guide the poster copy, but it does **not** generate new photographic or illustrated artwork from a prompt, and it does not call a hosted AI image-generation API.
+
+The separate `local_poster_generator/` project is an experimental local SDXL-Turbo interface, not part of the hosted static site. SDXL-Turbo is published under Stability AI's non-commercial community license; do not use that local prototype for Synvoraith commercial work without the appropriate commercial rights. The hosted FLUX.2 Klein 4B Space is a separate Apache 2.0 model deployment. The Fashion-MNIST VAE research model remains separate and is not the image engine used by Poster Studio.
+
+
+
+## Free hosted AI poster generation (Hugging Face ZeroGPU)
+
+A separate deploy-ready Gradio Space is provided in [`huggingface-space/`](huggingface-space/).
+It uses pretrained FLUX.2 Klein 4B on Hugging Face ZeroGPU, with four selectable poster aspect ratios, optional uploaded template overlay, and local text/logo composition. The original VAE research project and
+the free Render browser composer remain separate.
+
+To publish it while keeping authentication on your Windows computer, use `scripts/deploy_huggingface_space.py` after signing in locally with the Hugging Face CLI. The helper uses the cached local login, creates or prepares the public ZeroGPU Space, and uploads the four app files. Do not add the token to GitHub secrets or share it in chat.
+
+**Free quota is limited:** Hugging Face currently documents five GPU-minutes per
+day for free accounts, subject to eligibility, queues and availability. This is
+not unlimited free inference. See the
+[official ZeroGPU documentation](https://huggingface.co/docs/hub/spaces-zerogpu).
+

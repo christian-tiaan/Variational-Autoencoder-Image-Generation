@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171411">
+<title>Synvoraith AI — Poster Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#11100f;--panel:#1b1917;--line:#38312b;--orange:#e87524;--muted:#aaa19a;--white:#f7f1eb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 75% -10%,#442311 0,transparent 34%),var(--bg);color:var(--white);font:15px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}
+header{padding:24px clamp(18px,5vw,70px);border-bottom:1px solid #302820;display:flex;align-items:center;justify-content:space-between;gap:20px}header strong{letter-spacing:.12em;font-size:13px}header span{color:var(--orange)}header small{color:var(--muted)}
+main{max-width:1240px;margin:auto;padding:34px 22px 60px}.intro{margin-bottom:26px}.eyebrow{color:var(--orange);font-size:11px;letter-spacing:.2em;text-transform:uppercase}.intro h1{font-size:clamp(30px,5vw,50px);line-height:1.05;margin:8px 0 10px;letter-spacing:-.04em}.intro p{color:var(--muted);max-width:680px;margin:0}
+.layout{display:grid;grid-template-columns:minmax(290px,390px) minmax(0,1fr);gap:22px;align-items:start}.panel,.preview{background:linear-gradient(145deg,#211e1a,#171513);border:1px solid var(--line);border-radius:18px;padding:20px}.panel h2,.preview h2{font-size:15px;margin:0 0 16px}.field{margin:0 0 14px}.field label{display:block;font-size:12px;color:#d4c9c0;margin-bottom:6px}.field input,.field textarea,.field select{width:100%;border:1px solid #4a4038;border-radius:9px;background:#100f0e;color:var(--white);padding:10px 11px;font:inherit;outline:none}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--orange)}textarea{resize:vertical;min-height:74px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.image-actions{display:flex;justify-content:flex-end;margin-top:-7px;margin-bottom:12px}.image-actions button{padding:7px 10px;font-size:12px}button{border:0;border-radius:9px;padding:11px 15px;font-weight:650;cursor:pointer;background:var(--orange);color:#17100b}button.secondary{background:#332a23;color:var(--white);border:1px solid #594333}.preview-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.preview-top h2{margin:0}.canvas-wrap{background:#0d0c0b;border:1px solid #352c25;border-radius:13px;padding:14px;display:grid;place-items:center;min-height:460px}canvas{display:block;max-width:100%;max-height:75vh;width:auto;height:auto;box-shadow:0 18px 55px #0009;border-radius:2px}.note{font-size:12px;color:var(--muted);margin:13px 2px 0}.pill{font-size:11px;color:#f0a36b;border:1px solid #704323;border-radius:20px;padding:4px 9px;white-space:nowrap}
+footer{max-width:1240px;margin:auto;padding:0 22px 28px;color:#81776f;font-size:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.canvas-wrap{min-height:300px}}@media(max-width:480px){header{align-items:flex-start;flex-direction:column}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><strong>SYNVORAITH <span>AI</span></strong><small>CREATIVE TECHNOLOGY · POSTER STUDIO</small></header>
+<main>
+<section class="intro"><div class="eyebrow">Browser-based design tool</div><h1>Make your message<br>impossible to miss.</h1><p>Build a branded social poster with editable copy, visual themes and instant PNG export. Runs in your browser with no account, API key or paid service.</p></section>
+<div class="layout">
+<section class="panel">
+<h2>Poster content</h2>
+<div class="field"><label for="prompt">Creative direction</label><textarea id="prompt" placeholder="e.g. intelligent automation helping teams work smarter">Intelligent automation for a smarter business future</textarea></div>
+<div class="field"><label for="headline">Main headline</label><textarea id="headline">WORK SMARTER WITH AI</textarea></div>
+<div class="field"><label for="support">Supporting message</label><textarea id="support">Turn repetitive work into intelligent workflows.</textarea></div>
+<div class="two"><div class="field"><label for="brand">Brand / company</label><input id="brand" value="SYNVORAITH AI"></div><div class="field"><label for="cta">Call to action</label><input id="cta" value="Explore what’s possible"></div></div>
+<div class="two"><div class="field"><label for="format">Format</label><select id="format"><option value="1080,1350">LinkedIn portrait · 4:5</option><option value="1080,1080">Square · 1:1</option><option value="1920,1080">Landscape · 16:9</option><option value="1080,1920">Story · 9:16</option></select></div><div class="field"><label for="theme">Visual theme</label><select id="theme"><option value="orange">Charcoal & burnt orange</option><option value="gold">Midnight & warm gold</option><option value="mono">Minimal monochrome</option><option value="earth">Terracotta & earth</option></select></div></div>
+<div class="field"><label for="backgroundUpload">Your poster template / background image</label><input id="backgroundUpload" type="file" accept="image/png,image/jpeg,image/webp"></div><div class="image-actions"><button class="secondary" type="button" id="removeBackground">Remove template</button></div>
+<div class="two"><div class="field"><label for="overlay">Dark overlay · <span id="overlayValue">42%</span></label><input id="overlay" type="range" min="0" max="85" value="42"></div><div class="field"><label for="fit">Template image fit</label><select id="fit"><option value="cover">Fill poster</option><option value="contain">Fit entire image</option></select></div></div>
+<div class="field"><label for="upload">Optional logo image (if not included in template)</label><input id="upload" type="file" accept="image/png,image/jpeg,image/webp"></div><div class="image-actions"><button class="secondary" type="button" id="removeLogo">Remove logo</button></div>
+<div class="actions"><button id="render">Generate poster</button><button class="secondary" id="download">Download PNG</button></div>
+<p class="note">This free hosted version creates a designed poster layout from your text and selected theme. It does not run a text-to-image diffusion model or invent photographic artwork.</p>
+</section>
+<section class="preview">
+<div class="preview-top"><h2>Live poster preview</h2><span class="pill" id="size">1080 × 1350</span></div>
+<div class="canvas-wrap"><canvas id="poster" width="1080" height="1350" role="img" aria-label="Generated Synvoraith poster preview"></canvas></div>
+<p class="note" id="studioStatus" role="status" aria-live="polite">Ready. Choose a template or edit the text to begin.</p>
+<p class="note">Your design is rendered locally in this browser. Images and text are not uploaded to a server.</p>
+</section>
+</div>
+</main>
+<footer>© Synvoraith AI · Free browser-based poster composition · No external AI API</footer>
+<script>
+(()=>{const $=id=>document.getElementById(id),canvas=$('poster'),ctx=canvas.getContext('2d');let logo=null,background=null;
+const palettes={orange:['#151311','#e87524','#f8eee5','#56301d'],gold:['#11100e','#d6ad63','#fff4d9','#4c3b20'],mono:['#111111','#eeeeee','#ffffff','#555555'],earth:['#211814','#d47a50','#f4e6d8','#674333']};
+function wrap(text,max,font){ctx.font=font;const words=(text||'').trim().split(/\s+/).filter(Boolean);const lines=[];let line='';for(const word of words){let pieces=[word];while(pieces.length){const piece=pieces.shift();const test=line?line+' '+piece:piece;if(ctx.measureText(test).width<=max){line=test;continue}if(line){lines.push(line);line=''}if(ctx.measureText(piece).width<=max){line=piece;continue}let part='';for(const char of piece){if(part&&ctx.measureText(part+char).width>max){lines.push(part);part=char}else part+=char}line=part}}if(line)lines.push(line);return lines}
+function draw(){const [w,h]=$('format').value.split(',').map(Number);canvas.width=w;canvas.height=h;$('size').textContent=w+' × '+h;const [bg,accent,fg,shade]=palettes[$('theme').value];ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+if(background){const fit=$('fit').value;let dw=w,dh=h,dx=0,dy=0;if(fit==='cover'){const scale=Math.max(w/background.width,h/background.height);dw=background.width*scale;dh=background.height*scale;dx=(w-dw)/2;dy=(h-dh)/2}else{const scale=Math.min(w/background.width,h/background.height);dw=background.width*scale;dh=background.height*scale;dx=(w-dw)/2;dy=(h-dh)/2}ctx.drawImage(background,dx,dy,dw,dh);ctx.fillStyle='rgba(10,8,6,'+(Number($('overlay').value)/100)+')';ctx.fillRect(0,0,w,h)}
+if(!background){const g=ctx.createRadialGradient(w*.83,h*.18,5,w*.75,h*.22,w*.72);g.addColorStop(0,shade);g.addColorStop(1,bg);ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
+ctx.strokeStyle=accent+'55';ctx.lineWidth=Math.max(2,w*.002);for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(w*.84,h*.24,w*(.12+i*.055),0,Math.PI*2);ctx.stroke()}
+ctx.fillStyle=accent;ctx.fillRect(w*.075,h*.085,w*.105,Math.max(7,w*.009));
+ctx.fillStyle=fg;ctx.font='700 '+Math.round(Math.min(w,h)*.026)+'px Arial';ctx.fillText(($('brand').value||'SYNVORAITH AI').toUpperCase(),w*.075,h*.135);
+ctx.fillStyle=accent;ctx.font='600 '+Math.round(Math.min(w,h)*.018)+'px Arial';ctx.fillText('IDEAS INTO IMPACT',w*.075,h*.30);
+const headline=$('headline').value||'YOUR HEADLINE';const fs=Math.round(Math.min(w,h)*.085);const lines=wrap(headline,w*.83,'800 '+fs+'px Arial');ctx.fillStyle=fg;ctx.font='800 '+fs+'px Arial';let y=h*.42;for(const line of lines.slice(0,3)){ctx.fillText(line,w*.075,y);y+=fs*1.15}
+const support=$('support').value||$('prompt').value;ctx.fillStyle='#c9beb5';const sfs=Math.round(Math.min(w,h)*.031);ctx.font='400 '+sfs+'px Arial';for(const line of wrap(support,w*.76,'400 '+sfs+'px Arial').slice(0,2)){y+=sfs*1.55;ctx.fillText(line,w*.078,y)}
+const barY=h*.78;ctx.fillStyle=accent;ctx.fillRect(w*.075,barY,w*.85,Math.max(3,w*.003));ctx.fillStyle=fg;ctx.font='700 '+Math.round(Math.min(w,h)*.025)+'px Arial';ctx.fillText(($('cta').value||'Discover more').toUpperCase(),w*.075,h*.835);
+ctx.fillStyle='#a89d94';ctx.font='500 '+Math.round(Math.min(w,h)*.017)+'px Arial';ctx.fillText('SYNVORAITH AI  /  INTELLIGENT TECHNOLOGY',w*.075,h*.92);
+if(logo){const max=w*.17;const scale=Math.min(max/logo.width,max/logo.height);const lw=logo.width*scale,lh=logo.height*scale;ctx.drawImage(logo,w*.75,h*.07,lw,lh)}
+}
+['prompt','headline','support','brand','cta','format','theme','overlay','fit'].forEach(id=>$(id).addEventListener('input',()=>{$('overlayValue').textContent=$('overlay').value+'%';draw()}));$('render').addEventListener('click',()=>{draw();$('studioStatus').textContent='Poster preview refreshed.'});
+function loadImage(file,done){const status=$('studioStatus');if(!file){done(null);draw();status.textContent='Image removed. Preview updated.';return}if(file.size>12*1024*1024){status.textContent='Please choose an image smaller than 12 MB.';return}const objectUrl=URL.createObjectURL(file);const img=new Image();img.onload=()=>{URL.revokeObjectURL(objectUrl);done(img);draw();status.textContent='Image loaded locally. Preview updated.'};img.onerror=()=>{URL.revokeObjectURL(objectUrl);status.textContent='Could not read that image. Please choose a PNG, JPG or WebP file.'};img.src=objectUrl}
+$('backgroundUpload').addEventListener('change',e=>loadImage(e.target.files&&e.target.files[0],img=>background=img));
+$('upload').addEventListener('change',e=>loadImage(e.target.files&&e.target.files[0],img=>logo=img));
+$('removeBackground').addEventListener('click',()=>{background=null;$('backgroundUpload').value='';draw();$('studioStatus').textContent='Template removed. Built-in poster background restored.'});
+$('removeLogo').addEventListener('click',()=>{logo=null;$('upload').value='';draw();$('studioStatus').textContent='Logo removed from the preview.'});
+$('download').addEventListener('click',()=>{try{draw();const a=document.createElement('a');a.download='synvoraith-poster.png';a.href=canvas.toDataURL('image/png');a.click();$('studioStatus').textContent='PNG export started.'}catch(error){$('studioStatus').textContent='PNG export failed. Try a smaller background image.'}});draw();
+})();
+</script>
+</body>
+</html>
