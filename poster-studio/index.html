@@ -35,7 +35,8 @@ footer{max-width:1240px;margin:auto;padding:0 22px 28px;color:#81776f;font-size:
 </section>
 <section class="preview">
 <div class="preview-top"><h2>Live poster preview</h2><span class="pill" id="size">1080 × 1350</span></div>
-<div class="canvas-wrap"><canvas id="poster" width="1080" height="1350" aria-label="Poster preview"></canvas></div>
+<div class="canvas-wrap"><canvas id="poster" width="1080" height="1350" role="img" aria-label="Generated Synvoraith poster preview"></canvas></div>
+<p class="note" id="studioStatus" role="status" aria-live="polite">Ready. Choose a template or edit the text to begin.</p>
 <p class="note">Your design is rendered locally in this browser. Images and text are not uploaded to a server.</p>
 </section>
 </div>
@@ -58,11 +59,11 @@ const barY=h*.78;ctx.fillStyle=accent;ctx.fillRect(w*.075,barY,w*.85,Math.max(3,
 ctx.fillStyle='#a89d94';ctx.font='500 '+Math.round(w*.017)+'px Arial';ctx.fillText('SYNVORAITH AI  /  INTELLIGENT TECHNOLOGY',w*.075,h*.92);
 if(logo){const max=w*.17;const scale=Math.min(max/logo.width,max/logo.height);const lw=logo.width*scale,lh=logo.height*scale;ctx.drawImage(logo,w*.75,h*.07,lw,lh)}
 }
-['prompt','headline','support','brand','cta','format','theme','overlay','fit'].forEach(id=>$(id).addEventListener('input',()=>{$('overlayValue').textContent=$('overlay').value+'%';draw()}));$('render').addEventListener('click',draw);
-function loadImage(file,done){if(!file){done(null);draw();return}const img=new Image();img.onload=()=>{done(img);draw()};img.onerror=()=>alert('This image could not be loaded. Please choose a PNG, JPG or WebP file.');img.src=URL.createObjectURL(file)}
+['prompt','headline','support','brand','cta','format','theme','overlay','fit'].forEach(id=>$(id).addEventListener('input',()=>{$('overlayValue').textContent=$('overlay').value+'%';draw()}));$('render').addEventListener('click',()=>{draw();$('studioStatus').textContent='Poster preview refreshed.'});
+function loadImage(file,done){const status=$('studioStatus');if(!file){done(null);draw();status.textContent='Image removed. Preview updated.';return}if(file.size>12*1024*1024){status.textContent='Please choose an image smaller than 12 MB.';return}const objectUrl=URL.createObjectURL(file);const img=new Image();img.onload=()=>{URL.revokeObjectURL(objectUrl);done(img);draw();status.textContent='Image loaded locally. Preview updated.'};img.onerror=()=>{URL.revokeObjectURL(objectUrl);status.textContent='Could not read that image. Please choose a PNG, JPG or WebP file.'};img.src=objectUrl}
 $('backgroundUpload').addEventListener('change',e=>loadImage(e.target.files&&e.target.files[0],img=>background=img));
 $('upload').addEventListener('change',e=>loadImage(e.target.files&&e.target.files[0],img=>logo=img));
-$('download').addEventListener('click',()=>{draw();const a=document.createElement('a');a.download='synvoraith-poster.png';a.href=canvas.toDataURL('image/png');a.click()});draw();
+$('download').addEventListener('click',()=>{try{draw();const a=document.createElement('a');a.download='synvoraith-poster.png';a.href=canvas.toDataURL('image/png');a.click();$('studioStatus').textContent='PNG export started.'}catch(error){$('studioStatus').textContent='PNG export failed. Try a smaller background image.'}});draw();
 })();
 </script>
 </body>
