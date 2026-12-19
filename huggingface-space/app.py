@@ -103,7 +103,7 @@ with gr.Blocks(
         """
         # SYNVORAITH AI · POSTER GENERATOR
         Create original poster artwork with FLUX.2 Klein 4B. Add crisp brand copy and an optional logo.
-        **Free ZeroGPU hosting · limited daily GPU quota · one 1024×1024 image per request.**
+        **Free ZeroGPU hosting · limited daily GPU quota · portrait, square, landscape, and story formats.**
         """
     )
     with gr.Row():
@@ -125,7 +125,7 @@ with gr.Blocks(
                 call_to_action = gr.Textbox(label="Call to action", placeholder="Explore what’s possible", max_length=60)
             with gr.Row():
                 text_color = gr.Radio(["White", "Black"], value="White", label="Poster text colour")
-            output_format = gr.Radio(list(OUTPUT_FORMATS), value="Portrait poster (4:5)", label="Poster format")
+                output_format = gr.Radio(list(OUTPUT_FORMATS), value="Portrait poster (4:5)", label="Poster format")
                 seed = gr.Number(value=-1, precision=0, label="Seed (-1 = random)")
             template = gr.Image(type="pil", label="Optional poster template overlay (PNG/JPG)", sources=["upload"], height=140)
             template_opacity = gr.Slider(0, 1, value=0.35, step=0.05, label="Template overlay strength")
