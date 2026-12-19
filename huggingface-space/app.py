@@ -17,7 +17,7 @@ MAX_SUPPORT_LENGTH = 180
 # ZeroGPU requires CUDA placement at module load time. The actual GPU is
 # allocated only while a function decorated with @spaces.GPU is running.
 print(f"Loading {MODEL_ID} for Hugging Face ZeroGPU...")
-pipe = AutoPipelineForText2Image.from_pretrained(
+pipe = Flux2KleinPipeline.from_pretrained(
     MODEL_ID,
     torch_dtype=torch.bfloat16,
 )
@@ -91,8 +91,8 @@ with gr.Blocks(
     gr.Markdown(
         """
         # SYNVORAITH AI · POSTER GENERATOR
-        Create original poster artwork with SDXL-Turbo. Add crisp brand copy and an optional logo.
-        **Free ZeroGPU hosting · limited daily GPU quota · one 512×512 image per request.**
+        Create original poster artwork with FLUX.2 Klein 4B. Add crisp brand copy and an optional logo.
+        **Free ZeroGPU hosting · limited daily GPU quota · one 1024×1024 image per request.**
         """
     )
     with gr.Row():
