@@ -545,6 +545,6 @@ The static-site service has been created from the `poster-studio/` directory on 
 
 The browser studio supports editable headlines and supporting copy, company name and call-to-action, custom poster-template/background upload, optional logo upload, overlay strength and image-fit controls, four poster formats, four visual palettes, a live canvas preview, and PNG export. It is a template-based graphic composition tool; it does **not** generate photographic artwork or run SDXL diffusion in the cloud.
 
-GitHub Pages deployment was attempted but could not enable Pages because the connected integration returned `Resource not accessible by integration`. The Render Static Site is the alternative hosting route. The Pages workflow remains in the repository but is not the active deployment target.
+GitHub Pages deployment was attempted but could not enable Pages because the connected integration returned `Resource not accessible by integration`. The inactive Pages workflow has been removed to avoid repeated failed deployments. Render Static Site is the active hosting route.
 
 For prompt-to-image diffusion, use the separate `local_poster_generator/` app described in [LOCAL_POSTER_GENERATOR.md](LOCAL_POSTER_GENERATOR.md). That app runs SDXL-Turbo on the user's own computer; it is not a free hosted inference endpoint.
