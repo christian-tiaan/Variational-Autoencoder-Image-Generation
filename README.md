@@ -579,7 +579,7 @@ The separate `local_poster_generator/` project provides an FLUX.2 Klein 4B diffu
 ## Free hosted AI poster generation (Hugging Face ZeroGPU)
 
 A separate deploy-ready Gradio Space is provided in [`huggingface-space/`](huggingface-space/).
-It uses pretrained FLUX.2 Klein 4B on Hugging Face ZeroGPU, with one 512×512 image per
+It uses pretrained FLUX.2 Klein 4B on Hugging Face ZeroGPU, with one 1024×1024 image per
 request and optional local text/logo overlay. The original VAE research project and
 the free Render browser composer remain separate.
 
