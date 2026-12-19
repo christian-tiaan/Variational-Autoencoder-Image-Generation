@@ -19,11 +19,9 @@ adds optional poster text and a logo locally. The model is released under Apache
 
 ## Space setup
 
-1. Configure the repository Actions secret `HF_TOKEN` with write access to create and update Spaces.
-2. Run **Deploy FLUX.2 Klein 4B Space** from the GitHub Actions tab. The workflow creates the public Space with the `zero-a10g` hardware identifier and uploads the app files.
+1. Sign in to Hugging Face on your Windows computer using the Hugging Face CLI (`hf auth login`). Keep the token in the local credential store; do not send it to ChatGPT or add it to GitHub secrets.
+2. From the repository root, run `python scripts/deploy_huggingface_space.py`. It creates or prepares the public Space with the `zero-a10g` hardware identifier and uploads the app files using your cached local login.
 3. Wait for the Space to build and initialize the model. The Space platform supplies its own `spaces` package; do not add it to `requirements.txt`.
-
-For manual publishing instead, create a Gradio Space, select ZeroGPU hardware, and upload the four files from this folder.
 
 The free personal-account ZeroGPU allowance is limited (currently documented as
 5 GPU-minutes per day). Each generation requests up to 30 seconds of GPU allocation. Queue times and availability vary. This is not unlimited
