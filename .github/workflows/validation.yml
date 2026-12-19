@@ -2,7 +2,7 @@ name: Repository validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, huggingface-zero-gpu-space]
   pull_request:
     branches: [main]
   workflow_dispatch:
