@@ -592,3 +592,10 @@ Hugging Face account; no access token is stored in this GitHub repository.
 day for free accounts, subject to eligibility, queues and availability. This is
 not unlimited free inference. See the
 [official ZeroGPU documentation](https://huggingface.co/docs/hub/spaces-zerogpu).
+
+
+For repeatable publishing, the repository includes a manual GitHub Actions workflow:
+`.github/workflows/deploy-huggingface-space.yml`. Configure repository Actions
+secrets `HF_TOKEN` (write access to your Space) and `HF_SPACE_ID`
+(`account-name/space-name`), then run **Deploy SDXL-Turbo Space** from the Actions
+tab. Do not put access tokens in source code or chat.
