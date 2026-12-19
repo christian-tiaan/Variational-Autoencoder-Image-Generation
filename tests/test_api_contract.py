@@ -81,7 +81,15 @@ def test_generation_rejects_unsupported_output_size_before_loading_model():
     assert "output_size" in response.json()["detail"]
 
 
-def test_denoise_rejects_unsupported_output_size_before_reading_upload():
-    response = client.post("/denoise?output_size=64")
+def test_denoise_rejects_unsupported_output_size_before_model_loading():
+    from io import BytesIO
+    from PIL import Image
+
+    payload = BytesIO()
+    Image.new("L", (28, 28), color=0).save(payload, format="PNG")
+    response = client.post(
+        "/denoise?output_size=64",
+        files={"file": ("sample.png", payload.getvalue(), "image/png")},
+    )
     assert response.status_code == 400
     assert "output_size" in response.json()["detail"]
