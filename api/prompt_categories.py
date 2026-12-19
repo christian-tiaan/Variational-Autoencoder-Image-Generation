@@ -36,8 +36,8 @@ def resolve_prompt(prompt: str) -> tuple[int, str]:
     for class_id, terms in CATEGORY_TERMS.items():
         for term in terms:
             # re.escape() escapes spaces as \\ ; convert those escaped spaces
-            # to flexible whitespace and use real regex word boundaries.
-            pattern = r"(?<!\\w)" + re.escape(term).replace(r"\\ ", r"\\s+") + r"(?!\\w)"
+            # Use real word boundaries; allow repeated whitespace in multi-word aliases.
+            pattern = r"(?<!\w)" + re.escape(term).replace(r"\ ", r"\s+") + r"(?!\w)"
             for match in re.finditer(pattern, cleaned):
                 matches.append((match.start(), match.end(), len(term), class_id, term))
 
