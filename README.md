@@ -548,3 +548,29 @@ The browser studio supports editable headlines and supporting copy, company name
 GitHub Pages deployment was attempted but could not enable Pages because the connected integration returned `Resource not accessible by integration`. The inactive Pages workflow has been removed to avoid repeated failed deployments. Render Static Site is the active hosting route.
 
 For prompt-to-image diffusion, use the separate `local_poster_generator/` app described in [LOCAL_POSTER_GENERATOR.md](LOCAL_POSTER_GENERATOR.md). That app runs SDXL-Turbo on the user's own computer; it is not a free hosted inference endpoint.
+
+## Synvoraith AI Poster Studio
+
+A separate browser-based poster composer is available at:
+
+**Live app:** https://synvoraith-poster-studio.onrender.com
+
+The app is hosted as a free Render static site from the `poster-studio/` directory. It runs in the visitor's browser and does not require an account, API key, backend, or paid inference service.
+
+### Use your own Synvoraith template and logo
+
+1. Open the live app.
+2. Under **Your poster template / background image**, select the orange/gold futuristic HUD template supplied for the Synvoraith poster designs.
+3. Set **Template image fit** to **Fit entire image** to preserve the full template, or **Fill poster** to crop it to the selected poster format.
+4. Adjust **Dark overlay** so the headline remains readable over the template.
+5. Under **Optional logo image**, select the preferred transparent logo file if the chosen template does not already contain the logo.
+6. Edit the headline, supporting message, brand and call to action, then choose **Generate poster** and **Download PNG**.
+
+The template and logo are loaded locally by the browser; they are not uploaded to Render. Re-select them when starting a new browser session.
+
+### Honest capability boundary
+
+This hosted Poster Studio is a Canvas-based graphic composer. It places editable text and branding over a selected background/template and exports a PNG. The creative-direction field helps guide the poster copy, but it does **not** generate new photographic or illustrated artwork from a prompt, and it does not call a hosted AI image-generation API.
+
+The separate `local_poster_generator/` project provides an SDXL-Turbo diffusion interface intended for local CPU/GPU execution. It is not part of the hosted static site, and end-to-end inference on the user's hardware has not yet been verified. The Fashion-MNIST VAE research model remains a separate project component and is not the image engine used by Poster Studio.
+
