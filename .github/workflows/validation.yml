@@ -39,6 +39,20 @@ jobs:
           PYTHONPATH: .
         run: pytest -q
 
+      - name: Check browser Poster Studio JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          html = Path("poster-studio/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script[^>]*>([\\s\\S]*?)</script>", html, re.IGNORECASE)
+          if not scripts or not any(script.strip() for script in scripts):
+              raise SystemExit("Poster Studio has no inline JavaScript to validate")
+          Path("/tmp/poster-studio.js").write_text("\\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/poster-studio.js
+
       - name: Validate all Jupyter notebook JSON files
         run: |
           python - <<'PY'
