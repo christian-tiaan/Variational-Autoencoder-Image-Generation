@@ -51,12 +51,12 @@ if(background){const fit=$('fit').value;let dw=w,dh=h,dx=0,dy=0;if(fit==='cover'
 if(!background){const g=ctx.createRadialGradient(w*.83,h*.18,5,w*.75,h*.22,w*.72);g.addColorStop(0,shade);g.addColorStop(1,bg);ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
 ctx.strokeStyle=accent+'55';ctx.lineWidth=Math.max(2,w*.002);for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(w*.84,h*.24,w*(.12+i*.055),0,Math.PI*2);ctx.stroke()}
 ctx.fillStyle=accent;ctx.fillRect(w*.075,h*.085,w*.105,Math.max(7,w*.009));
-ctx.fillStyle=fg;ctx.font='700 '+Math.round(w*.026)+'px Arial';ctx.fillText(($('brand').value||'SYNVORAITH AI').toUpperCase(),w*.075,h*.135);
-ctx.fillStyle=accent;ctx.font='600 '+Math.round(w*.018)+'px Arial';ctx.fillText('IDEAS INTO IMPACT',w*.075,h*.30);
-const headline=$('headline').value||'YOUR HEADLINE';const fs=Math.round(w*.085);const lines=wrap(headline,w*.83,'800 '+fs+'px Arial');ctx.fillStyle=fg;ctx.font='800 '+fs+'px Arial';let y=h*.42;for(const line of lines.slice(0,4)){ctx.fillText(line,w*.075,y);y+=fs*1.15}
-const support=$('support').value||$('prompt').value;ctx.fillStyle='#c9beb5';const sfs=Math.round(w*.031);ctx.font='400 '+sfs+'px Arial';for(const line of wrap(support,w*.76,'400 '+sfs+'px Arial').slice(0,4)){y+=sfs*1.55;ctx.fillText(line,w*.078,y)}
-const barY=h*.78;ctx.fillStyle=accent;ctx.fillRect(w*.075,barY,w*.85,Math.max(3,w*.003));ctx.fillStyle=fg;ctx.font='700 '+Math.round(w*.025)+'px Arial';ctx.fillText(($('cta').value||'Discover more').toUpperCase(),w*.075,h*.835);
-ctx.fillStyle='#a89d94';ctx.font='500 '+Math.round(w*.017)+'px Arial';ctx.fillText('SYNVORAITH AI  /  INTELLIGENT TECHNOLOGY',w*.075,h*.92);
+ctx.fillStyle=fg;ctx.font='700 '+Math.round(Math.min(w,h)*.026)+'px Arial';ctx.fillText(($('brand').value||'SYNVORAITH AI').toUpperCase(),w*.075,h*.135);
+ctx.fillStyle=accent;ctx.font='600 '+Math.round(Math.min(w,h)*.018)+'px Arial';ctx.fillText('IDEAS INTO IMPACT',w*.075,h*.30);
+const headline=$('headline').value||'YOUR HEADLINE';const fs=Math.round(Math.min(w,h)*.085);const lines=wrap(headline,w*.83,'800 '+fs+'px Arial');ctx.fillStyle=fg;ctx.font='800 '+fs+'px Arial';let y=h*.42;for(const line of lines.slice(0,3)){ctx.fillText(line,w*.075,y);y+=fs*1.15}
+const support=$('support').value||$('prompt').value;ctx.fillStyle='#c9beb5';const sfs=Math.round(Math.min(w,h)*.031);ctx.font='400 '+sfs+'px Arial';for(const line of wrap(support,w*.76,'400 '+sfs+'px Arial').slice(0,2)){y+=sfs*1.55;ctx.fillText(line,w*.078,y)}
+const barY=h*.78;ctx.fillStyle=accent;ctx.fillRect(w*.075,barY,w*.85,Math.max(3,w*.003));ctx.fillStyle=fg;ctx.font='700 '+Math.round(Math.min(w,h)*.025)+'px Arial';ctx.fillText(($('cta').value||'Discover more').toUpperCase(),w*.075,h*.835);
+ctx.fillStyle='#a89d94';ctx.font='500 '+Math.round(Math.min(w,h)*.017)+'px Arial';ctx.fillText('SYNVORAITH AI  /  INTELLIGENT TECHNOLOGY',w*.075,h*.92);
 if(logo){const max=w*.17;const scale=Math.min(max/logo.width,max/logo.height);const lw=logo.width*scale,lh=logo.height*scale;ctx.drawImage(logo,w*.75,h*.07,lw,lh)}
 }
 ['prompt','headline','support','brand','cta','format','theme','overlay','fit'].forEach(id=>$(id).addEventListener('input',()=>{$('overlayValue').textContent=$('overlay').value+'%';draw()}));$('render').addEventListener('click',()=>{draw();$('studioStatus').textContent='Poster preview refreshed.'});
