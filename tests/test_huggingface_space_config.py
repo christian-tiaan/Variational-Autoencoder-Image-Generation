@@ -33,3 +33,11 @@ def test_generation_is_scheduled_with_short_zero_gpu_duration():
     assert "Flux2KleinPipeline" in app
     assert 'MODEL_ID = "black-forest-labs/FLUX.2-klein-4B"' in app
     assert "stabilityai/sdxl-turbo" not in app
+
+def test_deployment_workflow_creates_only_free_zero_gpu_space():
+    workflow = (ROOT / ".github" / "workflows" / "deploy-huggingface-space.yml").read_text(encoding="utf-8")
+    assert 'space_hardware="zero-a10g"' in workflow
+    assert 'hardware="zero-a10g"' in workflow
+    assert 'secrets.HF_TOKEN' in workflow
+    assert 'upload_folder(' in workflow
+    assert "t4-medium" not in workflow
