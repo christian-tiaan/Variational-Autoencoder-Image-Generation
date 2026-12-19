@@ -537,12 +537,14 @@ The repository includes a separate text-to-image poster generator powered by the
 
 A lightweight browser-based poster composer is available in `poster-studio/index.html`. It runs without a backend, paid API, account, or model download.
 
-Expected GitHub Pages URL after a successful deployment:
+Render deployment target:
 
-`https://christian-tiaan.github.io/Variational-Autoencoder-Image-Generation/`
+`https://synvoraith-poster-studio.onrender.com`
+
+The static-site service has been created from the `poster-studio/` directory on the `huggingface-zero-gpu-space` branch. Its first deployment is still in progress; do not treat the URL as verified live until Render reports a successful deploy and the page loads in a browser.
 
 The browser studio supports editable headlines and supporting copy, company name and call-to-action, logo upload, four poster formats, four visual palettes, a live canvas preview, and PNG export. It is a template-based graphic composition tool; it does **not** generate photographic artwork or run SDXL diffusion in the cloud.
 
-The Pages workflow is `.github/workflows/deploy-poster-studio.yml`. GitHub Pages must be enabled for the repository and Actions must be allowed to deploy Pages. If the URL is not live yet, check the workflow run and the repository's Pages settings.
+GitHub Pages deployment was attempted but could not enable Pages because the connected integration returned `Resource not accessible by integration`. The Render Static Site is the alternative hosting route. The Pages workflow remains in the repository but is not the active deployment target.
 
 For prompt-to-image diffusion, use the separate `local_poster_generator/` app described in [LOCAL_POSTER_GENERATOR.md](LOCAL_POSTER_GENERATOR.md). That app runs SDXL-Turbo on the user's own computer; it is not a free hosted inference endpoint.
