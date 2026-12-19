@@ -590,6 +590,3 @@ day for free accounts, subject to eligibility, queues and availability. This is
 not unlimited free inference. See the
 [official ZeroGPU documentation](https://huggingface.co/docs/hub/spaces-zerogpu).
 
-
-For repeatable publishing, the repository includes a manual GitHub Actions workflow:
-`.github/workflows/deploy-huggingface-space.yml`. Configure the repository Actions secret `HF_TOKEN` with write access to create and update Spaces, then run **Deploy FLUX.2 Klein 4B Space** from the Actions tab. The workflow prepares `christian1999123/synvoraith-text-to-image` automatically; override this with an Actions variable named `HF_SPACE_ID` if desired. Do not put access tokens in source code or chat.
