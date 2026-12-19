@@ -13,8 +13,8 @@ pinned: false
 # Synvoraith AI Poster Generator
 
 A Gradio app prepared for Hugging Face Spaces **ZeroGPU**. It uses the pretrained
-`stabilityai/sdxl-turbo` model to generate one 512×512 image per request, then
-adds optional poster text and a logo locally.
+`black-forest-labs/FLUX.2-klein-4B` model to generate one 1024×1024 image per request, then
+adds optional poster text and a logo locally. The model is released under Apache 2.0, including commercial use subject to the license terms.
 
 ## Space setup
 
@@ -36,7 +36,7 @@ eligibility and quota rules.
 ## Model and limits
 
 - Model: `stabilityai/sdxl-turbo` (pretrained; this project does not fine-tune it).
-- Four inference steps, one image per request, 512×512.
+- Four inference steps, guidance scale 1.0, one 1024×1024 image per request.
 - The original Fashion-MNIST VAE research code remains separate and unchanged.
 - No paid inference API is called by this Space.
 
@@ -57,6 +57,6 @@ in the GitHub repository:
 - `HF_TOKEN`: a Hugging Face access token with write access to the Space.
 - `HF_SPACE_ID`: the Space ID in `account-name/space-name` format.
 
-Then open the repository's **Actions** tab, choose **Deploy SDXL-Turbo Space**,
+Then open the repository's **Actions** tab, choose **Deploy FLUX.2 Klein 4B Space**,
 and select **Run workflow**. The workflow uploads only the files in this folder.
 Never paste the token into source files, issues, or chat messages.
