@@ -13,6 +13,12 @@ MODEL_ID = "black-forest-labs/FLUX.2-klein-4B"
 MAX_PROMPT_LENGTH = 500
 MAX_HEADLINE_LENGTH = 100
 MAX_SUPPORT_LENGTH = 180
+OUTPUT_FORMATS = {
+    "Portrait poster (4:5)": (1024, 1280),
+    "Square post (1:1)": (1024, 1024),
+    "Landscape (16:9)": (1280, 720),
+    "Story / Reel (9:16)": (720, 1280),
+}
 
 # ZeroGPU requires CUDA placement at module load time. The actual GPU is
 # allocated only while a function decorated with @spaces.GPU is running.
@@ -25,7 +31,7 @@ pipe.to("cuda")
 
 
 @spaces.GPU(duration=30)
-def generate_poster(prompt, headline, supporting_text, brand, call_to_action, text_color, logo, template, template_opacity, seed):
+def generate_poster(prompt, headline, supporting_text, brand, call_to_action, text_color, output_format, logo, template, template_opacity, seed):
     prompt = (prompt or "").strip()
     if not prompt:
         raise gr.Error("Enter a prompt describing the poster artwork.")
@@ -37,6 +43,9 @@ def generate_poster(prompt, headline, supporting_text, brand, call_to_action, te
         raise gr.Error(f"Keep supporting text to {MAX_SUPPORT_LENGTH} characters or fewer.")
     if text_color not in ("White", "Black"):
         raise gr.Error("Choose White or Black text.")
+    if output_format not in OUTPUT_FORMATS:
+        raise gr.Error("Choose a supported poster format.")
+    width, height = OUTPUT_FORMATS[output_format]
     if isinstance(seed, bool) or not isinstance(seed, (int, float)) or int(seed) != seed:
         raise gr.Error("Seed must be a whole number.")
     actual_seed = random.randint(0, 2**31 - 2) if int(seed) < 0 else int(seed) % (2**31 - 1)
@@ -51,8 +60,8 @@ def generate_poster(prompt, headline, supporting_text, brand, call_to_action, te
             ),
             num_inference_steps=4,
             guidance_scale=1.0,
-            width=1024,
-            height=1024,
+            width=width,
+            height=height,
             generator=torch.Generator(device="cuda").manual_seed(actual_seed),
         )
         if not result.images:
@@ -68,7 +77,7 @@ def generate_poster(prompt, headline, supporting_text, brand, call_to_action, te
             template,
             template_opacity,
         )
-        return poster, f"Generated with FLUX.2 Klein 4B · 1024×1024 · seed {actual_seed}"
+        return poster, f"Generated with FLUX.2 Klein 4B · {width}×{height} · seed {actual_seed}"
     except gr.Error:
         raise
     except torch.cuda.OutOfMemoryError as exc:
@@ -116,6 +125,7 @@ with gr.Blocks(
                 call_to_action = gr.Textbox(label="Call to action", placeholder="Explore what’s possible", max_length=60)
             with gr.Row():
                 text_color = gr.Radio(["White", "Black"], value="White", label="Poster text colour")
+            output_format = gr.Radio(list(OUTPUT_FORMATS), value="Portrait poster (4:5)", label="Poster format")
                 seed = gr.Number(value=-1, precision=0, label="Seed (-1 = random)")
             template = gr.Image(type="pil", label="Optional poster template overlay (PNG/JPG)", sources=["upload"], height=140)
             template_opacity = gr.Slider(0, 1, value=0.35, step=0.05, label="Template overlay strength")
@@ -132,7 +142,7 @@ with gr.Blocks(
             )
     generate.click(
         fn=generate_poster,
-        inputs=[prompt, headline, supporting_text, brand, call_to_action, text_color, logo, template, template_opacity, seed],
+        inputs=[prompt, headline, supporting_text, brand, call_to_action, text_color, output_format, logo, template, template_opacity, seed],
         outputs=[output, status],
     )
 
