@@ -13,7 +13,7 @@ permissions:
 jobs:
   validate:
     name: Validate Python, tests, and notebooks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Check out repository
