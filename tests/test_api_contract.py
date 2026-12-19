@@ -73,3 +73,15 @@ def test_denoise_rejects_corrupt_image_payload():
     )
     assert response.status_code == 400
 
+
+
+def test_generation_rejects_unsupported_output_size_before_loading_model():
+    response = client.post("/generate?count=1&output_size=64")
+    assert response.status_code == 400
+    assert "output_size" in response.json()["detail"]
+
+
+def test_denoise_rejects_unsupported_output_size_before_reading_upload():
+    response = client.post("/denoise?output_size=64")
+    assert response.status_code == 400
+    assert "output_size" in response.json()["detail"]
