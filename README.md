@@ -532,3 +532,17 @@ The repository includes a separate text-to-image poster generator powered by the
 - The generator uses pretrained SDXL-Turbo; it does not train a general-purpose VAE or fine-tune weights for each prompt.
 - The first run downloads model weights. Generation then runs on the local device; the app is not a public hosted website and is unavailable when the computer is offline.
 - Repository tests validate the local app contract but do not replace a real image-generation test on the target computer.
+
+## Synvoraith browser Poster Studio (free)
+
+A lightweight browser-based poster composer is available in `poster-studio/index.html`. It runs without a backend, paid API, account, or model download.
+
+Open the deployed GitHub Pages site at:
+
+`https://christian-tiaan.github.io/Variational-Autoencoder-Image-Generation/`
+
+The browser studio supports editable headlines and supporting copy, company name and call-to-action, logo upload, four poster formats, four visual palettes, a live canvas preview, and PNG export. It is a template-based graphic composition tool; it does **not** generate photographic artwork or run SDXL diffusion in the cloud.
+
+The Pages workflow is `.github/workflows/deploy-poster-studio.yml`. GitHub Pages must be enabled for the repository and Actions must be allowed to deploy Pages. If the URL is not live yet, check the workflow run and the repository's Pages settings.
+
+For prompt-to-image diffusion, use the separate `local_poster_generator/` app described in [LOCAL_POSTER_GENERATOR.md](LOCAL_POSTER_GENERATOR.md). That app runs SDXL-Turbo on the user's own computer; it is not a free hosted inference endpoint.
