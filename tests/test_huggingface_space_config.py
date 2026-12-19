@@ -36,13 +36,13 @@ def test_generation_is_scheduled_with_short_zero_gpu_duration():
     assert 'MODEL_ID = "black-forest-labs/FLUX.2-klein-4B"' in app
     assert "stabilityai/sdxl-turbo" not in app
 
-def test_deployment_workflow_creates_only_free_zero_gpu_space():
-    workflow = (ROOT / ".github" / "workflows" / "deploy-huggingface-space.yml").read_text(encoding="utf-8")
-    assert 'space_hardware="zero-a10g"' in workflow
-    assert 'hardware="zero-a10g"' in workflow
-    assert 'secrets.HF_TOKEN' in workflow
-    assert 'upload_folder(' in workflow
-    assert "t4-medium" not in workflow
+def test_local_deployment_targets_only_free_zero_gpu():
+    script = (ROOT / "scripts" / "deploy_huggingface_space.py").read_text(encoding="utf-8")
+    assert 'space_hardware="zero-a10g"' in script
+    assert 'hardware="zero-a10g"' in script
+    assert "upload_folder(" in script
+    assert "HF_TOKEN" not in script
+    assert "t4-medium" not in script
 
 def test_local_deployment_keeps_authentication_off_github():
     script = (ROOT / "scripts" / "deploy_huggingface_space.py").read_text(encoding="utf-8")
