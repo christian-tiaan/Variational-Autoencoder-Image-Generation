@@ -21,6 +21,21 @@ def test_image_analyze_extracts_rgb_dimensions_and_palette():
     assert body["dominant_colors"][0]["hex"] == "#B43C1E"
 
 
+def test_image_upload_applies_exif_orientation_before_returning_dimensions():
+    source = Image.new("RGB", (47, 31), (180, 60, 30))
+    exif = Image.Exif()
+    exif[274] = 6  # Rotate 90 degrees clockwise for display.
+    data = BytesIO()
+    source.save(data, format="JPEG", exif=exif)
+    response = client.post(
+        "/image/analyze",
+        files={"file": ("camera.jpg", data.getvalue(), "image/jpeg")},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["width"], body["height"]) == (31, 47)
+
+
 def test_image_edit_preserves_rgb_and_source_dimensions():
     response = client.post("/image/edit?preset=vivid", files={"file": ("source.png", make_png(), "image/png")})
     assert response.status_code == 200
