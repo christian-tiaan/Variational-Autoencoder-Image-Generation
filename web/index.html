@@ -29,6 +29,7 @@ button{background:var(--accent);color:#1b160c;border:0;border-radius:10px;paddin
 <div class="result" id="editMsg">Choose an image to begin.</div>
 <img id="editPreview" class="preview" alt="Uploaded image preview" hidden>
 <div id="palette" class="muted"></div>
+<canvas id="ocrOverlayCanvas" class="preview" aria-label="Uploaded image with detected text line boxes" hidden></canvas>
 <div id="textExtraction" class="muted" aria-live="polite"></div>
 <div class="actions"><button id="applyTextEdits" disabled>Apply text edits to image</button></div>
 <canvas id="textEditCanvas" class="preview" hidden></canvas>
@@ -60,7 +61,37 @@ segmentImage.addEventListener('click',async()=>{const f=editFile.files&&editFile
 
 const applyTextEdits=document.getElementById('applyTextEdits'),textEditCanvas=document.getElementById('textEditCanvas'),textEditDownload=document.getElementById('textEditDownload');
 let detectedTextRegions=[];
-extractText.addEventListener('click',async()=>{const f=editFile.files&&editFile.files[0];if(!f)return;extractText.disabled=true;textExtraction.textContent='Reading text and locating text regions…';try{const data=new FormData();data.append('file',f);const r=await fetch(API+'/image/extract-text',{method:'POST',body:data});let payload={};try{payload=await r.json()}catch{}if(!r.ok)throw Error(payload.detail||'Text extraction failed.');detectedTextRegions=payload.lines&&payload.lines.length?payload.lines:(payload.regions||[]);textExtraction.replaceChildren();const heading=document.createElement('p');heading.textContent='Detected editable text lines ('+detectedTextRegions.length+'). Each field represents a complete line; edit it and apply to a copy:';textExtraction.appendChild(heading);detectedTextRegions.forEach((region,index)=>{const wrap=document.createElement('label');wrap.style.display='block';wrap.style.margin='10px 0';const caption=document.createElement('span');caption.textContent='Line '+(index+1)+' · '+Math.round(region.confidence)+'% confidence · '+region.width+' × '+region.height+' px';caption.style.display='block';const field=document.createElement('input');field.type='text';field.value=region.text;field.dataset.regionIndex=String(index);field.style.width='100%';field.style.marginTop='4px';wrap.append(caption,field);textExtraction.appendChild(wrap)});applyTextEdits.disabled=detectedTextRegions.length===0;editMsg.textContent='Text extracted. Edit the fields, then apply them to a copy of the image.';}catch(e){textExtraction.textContent=e.message;detectedTextRegions=[];applyTextEdits.disabled=true;}finally{extractText.disabled=false;}});
+async function renderOcrOverlay(file,regions){
+ const canvas=document.getElementById('ocrOverlayCanvas');
+ const context=canvas.getContext('2d');
+ const image=new Image();
+ const objectUrl=URL.createObjectURL(file);
+ image.onload=()=>{
+  const scale=Math.min(1,1800/Math.max(image.naturalWidth,image.naturalHeight));
+  canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  const colors=['#ff5d5d','#ffb347','#42d6a4','#4da3ff','#c58aff','#f4df4e','#ff78bd','#66d9e8'];
+  context.lineWidth=Math.max(2,2.5*scale);
+  context.font='bold '+Math.max(12,16*scale)+'px system-ui';
+  regions.forEach((region,index)=>{
+   const x=region.x*scale,y=region.y*scale,w=region.width*scale,h=region.height*scale;
+   const color=colors[index%colors.length];
+   context.strokeStyle=color;context.fillStyle=color;
+   context.strokeRect(x,y,w,h);
+   const label=String(index+1);
+   const labelWidth=context.measureText(label).width+10;
+   const labelHeight=Math.max(18,22*scale);
+   context.fillRect(x,Math.max(0,y-labelHeight),labelWidth,labelHeight);
+   context.fillStyle='#10131a';context.fillText(label,x+5,Math.max(12,y-5*scale));
+  });
+  canvas.hidden=false;
+  URL.revokeObjectURL(objectUrl);
+ };
+ image.onerror=()=>{URL.revokeObjectURL(objectUrl);canvas.hidden=true;};
+ image.src=objectUrl;
+}
+extractText.addEventListener('click',async()=>{const f=editFile.files&&editFile.files[0];if(!f)return;extractText.disabled=true;textExtraction.textContent='Reading text and locating text regions…';try{const data=new FormData();data.append('file',f);const r=await fetch(API+'/image/extract-text',{method:'POST',body:data});let payload={};try{payload=await r.json()}catch{}if(!r.ok)throw Error(payload.detail||'Text extraction failed.');detectedTextRegions=payload.lines&&payload.lines.length?payload.lines:(payload.regions||[]);await renderOcrOverlay(f,detectedTextRegions);textExtraction.replaceChildren();const heading=document.createElement('p');heading.textContent='Detected editable text lines ('+detectedTextRegions.length+'). Each field represents a complete line; edit it and apply to a copy:';textExtraction.appendChild(heading);detectedTextRegions.forEach((region,index)=>{const wrap=document.createElement('label');wrap.style.display='block';wrap.style.margin='10px 0';const caption=document.createElement('span');caption.textContent='Line '+(index+1)+' · '+Math.round(region.confidence)+'% confidence · '+region.width+' × '+region.height+' px';caption.style.display='block';const field=document.createElement('input');field.type='text';field.value=region.text;field.dataset.regionIndex=String(index);field.style.width='100%';field.style.marginTop='4px';wrap.append(caption,field);textExtraction.appendChild(wrap)});applyTextEdits.disabled=detectedTextRegions.length===0;editMsg.textContent='Text extracted. Edit the fields, then apply them to a copy of the image.';}catch(e){textExtraction.textContent=e.message;detectedTextRegions=[];applyTextEdits.disabled=true;}finally{extractText.disabled=false;}});
 applyTextEdits.addEventListener('click',async()=>{const f=editFile.files&&editFile.files[0];if(!f||!detectedTextRegions.length)return;applyTextEdits.disabled=true;editMsg.textContent='Restoring the selected text backgrounds and applying replacements…';try{const fields=[...textExtraction.querySelectorAll('input[data-region-index]')];const edits=fields.map(field=>{const region=detectedTextRegions[Number(field.dataset.regionIndex)];return {x:region.x,y:region.y,width:region.width,height:region.height,text:field.value};});const data=new FormData();data.append('file',f);data.append('edits',JSON.stringify(edits));const response=await fetch(API+'/image/replace-text',{method:'POST',body:data});if(!response.ok){let payload={};try{payload=await response.json()}catch{}throw Error(payload.detail||'Text replacement failed.');}const blob=await response.blob(),url=URL.createObjectURL(blob);const preview=document.getElementById('editedPreview');preview.src=url;preview.hidden=false;textEditCanvas.hidden=true;textEditDownload.href=url;textEditDownload.hidden=false;editMsg.textContent='Text replacement applied to a new full-resolution PNG. Review the reconstructed background and typography; the original image remains unchanged.';}catch(e){editMsg.textContent=e.message;}finally{applyTextEdits.disabled=false;}});
 
 analyzeImage.addEventListener('click',async()=>{const f=editFile.files&&editFile.files[0];if(!f)return;analyzeImage.disabled=true;editMsg.textContent='Inspecting image and extracting dominant colours…';try{const data=new FormData();data.append('file',f);const r=await fetch(API+'/image/analyze',{method:'POST',body:data});if(!r.ok){let p={};try{p=await r.json()}catch{}throw Error(p.detail||'Image analysis failed. This feature needs the updated API deployment.');}const m=await r.json();document.getElementById('palette').innerHTML='Image: '+m.width+' × '+m.height+' · RGB<br>Dominant colours: '+m.dominant_colors.map(c=>'<span style="display:inline-block;padding:4px 8px;margin:4px;border-radius:6px;background:'+c.hex+';color:#fff;text-shadow:0 1px 2px #000">'+c.hex+' ('+Math.round(c.share*100)+'%)</span>').join('');editMsg.textContent='Colour palette extracted.';}catch(e){editMsg.textContent=e.message;}finally{analyzeImage.disabled=false;}});
