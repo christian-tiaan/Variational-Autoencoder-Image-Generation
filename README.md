@@ -533,3 +533,11 @@ The image editor adds:
 These are deterministic image adjustments, not generative AI editing. They preserve existing text and logos by not rebuilding the image, but cannot replace words, move individual objects, or reconstruct hidden content. OCR, editable layer extraction, object-aware inpainting, and high-resolution generative editing remain future work.
 
 The experimental RGB VAE is trained separately on CIFAR-10 at 32×32 RGB. It can demonstrate learned colour-image samples and latent variations, but its low resolution and training domain do not make it a general-purpose editor for every uploaded image. It must not be presented as such or replace the production Fashion-MNIST model until its quality and compatibility are independently validated.
+
+### First RGB training result (20 December 2026)
+
+The 30-epoch CPU training run completed successfully on CIFAR-10 using a 128-dimensional latent space. The best recorded validation objective was **0.0573035 at epoch 30**. The run exported the checkpoint, epoch metrics, generated samples, reconstructions, and a latent-variation preview as the GitHub Actions artifact [rgb-image-vae-full-color-results](https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation/actions/runs/50579303294).
+
+Visual inspection of the exported PNGs shows that generated samples and reconstructions remain soft and blurry at 32×32. This is a successful training execution, not evidence of production-quality image generation. The file `uploaded_image_variations_demo.png` currently uses a held-out CIFAR-10 validation example; it is **not** a test on a real user upload. Do not describe this model as a general arbitrary-image editor or claim that it can preserve and edit arbitrary user content.
+
+The source-preserving RGB upload endpoints are a separate deterministic image-adjustment feature. OCR, text-layer extraction, logo/object segmentation, object-aware replacement/inpainting, and high-resolution generative editing remain unimplemented. Keep the experiment separate from the live Fashion-MNIST service until a suitable high-resolution model and end-to-end upload tests demonstrate the required quality.
