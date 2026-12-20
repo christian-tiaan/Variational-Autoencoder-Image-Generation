@@ -45,10 +45,10 @@ jobs:
           from pathlib import Path
           import re
           html = Path("web/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
+          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
           if not scripts:
               raise SystemExit("No inline JavaScript block found in web/index.html")
-          Path("/tmp/synvoraith-site.js").write_text("\\n".join(scripts), encoding="utf-8")
+          Path("/tmp/synvoraith-site.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/synvoraith-site.js
       - name: Test prompt routing and HTTP contracts
