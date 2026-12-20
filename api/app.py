@@ -402,9 +402,9 @@ async def denoise(file: UploadFile = File(...), output_size: int = 28):
 
 # Source-preserving RGB image tools for arbitrary uploaded images.
 try:
-    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata
+    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions
 except ImportError:
-    from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata
+    from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions
 
 
 async def _read_rgb_upload(file: UploadFile) -> Image.Image:
@@ -436,6 +436,16 @@ async def analyze_uploaded_image(file: UploadFile = File(...)):
     """Inspect any uploaded image and return its dimensions and dominant RGB palette."""
     image = await _read_rgb_upload(file)
     return extract_image_metadata(image)
+
+
+@app.post("/image/extract-text")
+async def extract_uploaded_image_text(file: UploadFile = File(...)):
+    """Return OCR text regions with pixel coordinates for an uploaded RGB image."""
+    image = await _read_rgb_upload(file)
+    try:
+        return extract_text_regions(image)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.post("/image/edit")
