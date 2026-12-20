@@ -43,8 +43,9 @@ Install the Python OCR wrapper with the API requirements and install the Tessera
 ## Approximate foreground extraction
 
 - `POST /image/segment` returns a transparent RGBA PNG cutout using OpenCV GrabCut.
+- `POST /image/segment-selected` accepts `file`, `x`, `y`, `width`, and `height` to use a user-drawn rectangle as the GrabCut foreground hint, returning a transparent RGBA PNG.
 - The current algorithm initializes GrabCut with an inset rectangle. It is most suitable for a single centered subject with clear separation from the image edges.
-- This is classical computer-vision foreground estimation, not a semantic segmentation model. It may retain background areas or remove parts of a subject; inspect the cutout before reuse.
+- This is classical computer-vision foreground estimation, not a semantic segmentation model. The user-guided endpoint can improve the initial subject hint but still does not identify the object by meaning. It may retain background areas or remove parts of a subject; inspect the cutout before reuse.
 - The endpoint works on CPU and downsizes its working copy to at most 1200 px on the longest edge before restoring the mask to source dimensions.
 
 
