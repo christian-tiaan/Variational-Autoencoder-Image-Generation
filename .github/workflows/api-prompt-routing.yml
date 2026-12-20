@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - "api/app.py"
-      - "api/prompt_categories.py"\n      - "api/image_editing.py"\n      - "tests/test_image_editing_api.py"
+      - "api/prompt_categories.py"
+      - "api/image_editing.py"
+      - "tests/test_image_editing_api.py"
       - "tests/test_prompt_categories.py"
       - "tests/test_api_contract.py"
       - ".github/workflows/api-prompt-routing.yml"
@@ -14,6 +16,8 @@ on:
     paths:
       - "api/app.py"
       - "api/prompt_categories.py"
+      - "api/image_editing.py"
+      - "tests/test_image_editing_api.py"
       - "tests/test_prompt_categories.py"
       - "tests/test_api_contract.py"
       - ".github/workflows/api-prompt-routing.yml"
