@@ -308,6 +308,17 @@ def test_extract_layers_exports_transparent_regions_and_manifest():
         assert len(layer_files) >= 2
         assert manifest["semantic_recognition"] is False
         assert manifest["width"] == 80
+        assert manifest["height"] == 60
+        assert manifest["method"] == "lab-kmeans-connected-components"
+        assert manifest["layers"]
+        for layer_info in manifest["layers"]:
+            assert layer_info["id"].startswith("layer_")
+            assert 0 < layer_info["coverage_ratio"] <= 1
+            assert set(layer_info["normalized_bounds"]) == {"x", "y", "width", "height"}
+            assert 0 <= layer_info["normalized_bounds"]["x"] <= 1
+            assert 0 <= layer_info["normalized_bounds"]["y"] <= 1
+            assert layer_info["mean_color"].startswith("#")
+            assert "cluster_id" in layer_info
         for name in layer_files:
             layer = Image.open(BytesIO(archive.read(name)))
             assert layer.mode == "RGBA"
