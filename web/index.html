@@ -24,7 +24,7 @@ button{background:var(--accent);color:#1b160c;border:0;border-radius:10px;paddin
 <h2>Upload any image · Colour-preserving editor</h2>
 <p class="muted">This tool accepts your own PNG, JPG, WEBP or BMP image. It keeps the original dimensions and composition while applying a colour/style adjustment. It does not replace text, logos or objects.</p>
 <input id="editFile" type="file" accept="image/png,image/jpeg,image/webp,image/bmp">
-<div class="actions"><button id="analyzeImage" disabled>Extract image colours</button><button id="extractText" disabled>Extract editable text</button>
+<div class="actions"><button id="analyzeImage" disabled>Extract image colours</button><button id="extractText" disabled>Extract text regions</button>
 <label for="editPreset" class="muted">Edit style</label><select id="editPreset"><option value="natural">Natural (original colours)</option><option value="vivid">Vivid colours</option><option value="warm">Warm tone</option><option value="cool">Cool tone</option><option value="bright">Brighter</option><option value="crisp">Crisp / sharper</option></select><button id="editImage" disabled>Apply edit to this image</button></div>
 <div class="result" id="editMsg">Choose an image to begin.</div>
 <img id="editPreview" class="preview" alt="Uploaded image preview" hidden>
