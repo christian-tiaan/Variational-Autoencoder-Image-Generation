@@ -221,3 +221,34 @@ def test_api_can_import_from_render_api_root_directory():
         timeout=30,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+
+def test_palette_colour_replacement_changes_only_matching_pixels():
+    source = Image.new("RGB", (4, 2), (255, 0, 0))
+    source.putpixel((3, 1), (0, 0, 255))
+    response = client.post(
+        "/image/replace-color",
+        files={"file": ("source.png", make_png(size=(4, 2)), "image/png")},
+        data={"source_hex": "#B43C1E", "target_hex": "#00FF00", "tolerance": "0"},
+    )
+    assert response.status_code == 200
+    result = Image.open(BytesIO(response.content)).convert("RGB")
+    assert result.size == (4, 2)
+    assert result.getpixel((0, 0)) == (0, 255, 0)
+    assert response.headers["x-synvoraith-changed-pixels"] == "8"
+
+
+def test_palette_colour_replacement_rejects_invalid_colour_or_tolerance():
+    response = client.post(
+        "/image/replace-color",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={"source_hex": "red", "target_hex": "#00FF00", "tolerance": "24"},
+    )
+    assert response.status_code == 400
+    response = client.post(
+        "/image/replace-color",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={"source_hex": "#B43C1E", "target_hex": "#00FF00", "tolerance": "101"},
+    )
+    assert response.status_code == 400
