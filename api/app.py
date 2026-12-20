@@ -403,7 +403,7 @@ async def denoise(file: UploadFile = File(...), output_size: int = 28):
 
 # Source-preserving RGB image tools for arbitrary uploaded images.
 try:
-    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color
+    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region
 except ImportError:
     from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color
 
@@ -531,6 +531,37 @@ async def replace_uploaded_image_color(
         headers={
             "Cache-Control": "no-store",
             "X-Synvoraith-Color-Edit": "palette-replacement",
+            "X-Synvoraith-Changed-Pixels": str(changed_pixels),
+        },
+    )
+
+
+
+@app.post("/image/remove-region")
+async def remove_uploaded_image_region(
+    file: UploadFile = File(...),
+    x: int = Form(...),
+    y: int = Form(...),
+    width: int = Form(...),
+    height: int = Form(...),
+    inpaint_radius: int = Form(5),
+):
+    """Inpaint a manually selected rectangle and return a full-resolution PNG."""
+    image = await _read_rgb_upload(file)
+    try:
+        edited, changed_pixels = remove_image_region(image, x, y, width, height, inpaint_radius)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO(encode_png(edited))
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Synvoraith-Region-Edit": "manual-inpaint",
             "X-Synvoraith-Changed-Pixels": str(changed_pixels),
         },
     )
