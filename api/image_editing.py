@@ -358,7 +358,7 @@ def export_color_layers(image: Image.Image, clusters: int = 8, min_area_ratio: f
             x, y, w, h, area = (int(value) for value in stats[component_id])
             if area < minimum_area:
                 continue
-            components.append((area, cluster_id, component_map == component_id, x, y, w, h))
+            components.append((area, cluster_id, component_map[y:y+h, x:x+w] == component_id, x, y, w, h))
     components.sort(key=lambda item: item[0], reverse=True)
     components = components[:max_layers]
     if not components:
@@ -371,13 +371,13 @@ def export_color_layers(image: Image.Image, clusters: int = 8, min_area_ratio: f
         for index, (area, cluster_id, component_mask, x, y, w, h) in enumerate(components, 1):
             rgba = np.zeros((h, w, 4), dtype=np.uint8)
             rgba[:, :, :3] = source[y:y+h, x:x+w]
-            rgba[:, :, 3] = (component_mask[y:y+h, x:x+w].astype(np.uint8) * 255)
+            rgba[:, :, 3] = (component_mask.astype(np.uint8) * 255)
             layer = Image.fromarray(rgba, mode="RGBA")
             output = BytesIO()
             layer.save(output, format="PNG", optimize=True)
             filename = f"layer_{index:02d}.png"
             bundle.writestr(filename, output.getvalue())
-            pixels_in_layer = source[component_mask]
+            pixels_in_layer = source[y:y+h, x:x+w][component_mask]
             mean = pixels_in_layer.mean(axis=0).round().astype(int).tolist()
             manifest["layers"].append({
                 "id": f"layer_{index:02d}",
