@@ -25,7 +25,7 @@ The model uses CPU inference. The checkpoint is approximately 771 KB. A free 512
 
 ## Render
 
-Create a Python web service with root directory `api`, build command `pip install -r requirements.txt`, start command `uvicorn app:app --host 0.0.0.0 --port $PORT`, health check path `/health`. Set `CORS_ORIGINS` to the exact frontend origin when changing domains.
+Create a **Docker** web service from the repository root (leave the root directory blank), using the repository `Dockerfile`. Do not override its Docker start command; it installs the Tesseract OCR executable and launches `api.app:app` on Render's `PORT`. Set the health check path to `/health` and set `CORS_ORIGINS` to the exact frontend origin when changing domains. Do not configure the service with root directory `api`: the Dockerfile needs the repository root as its build context.
 
 ## RGB upload analysis and OCR
 
