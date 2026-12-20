@@ -252,3 +252,33 @@ def test_palette_colour_replacement_rejects_invalid_colour_or_tolerance():
         data={"source_hex": "#B43C1E", "target_hex": "#00FF00", "tolerance": "101"},
     )
     assert response.status_code == 400
+
+
+
+def test_manual_region_removal_returns_full_resolution_png():
+    source = Image.new("RGB", (80, 60), (210, 210, 210))
+    from PIL import ImageDraw
+    ImageDraw.Draw(source).rectangle((25, 18, 44, 39), fill=(20, 20, 20))
+    data = BytesIO()
+    source.save(data, format="PNG")
+    response = client.post(
+        "/image/remove-region",
+        files={"file": ("source.png", data.getvalue(), "image/png")},
+        data={"x": "25", "y": "18", "width": "20", "height": "22", "inpaint_radius": "5"},
+    )
+    assert response.status_code == 200
+    result = Image.open(BytesIO(response.content))
+    assert result.mode == "RGB"
+    assert result.size == source.size
+    assert response.headers["x-synvoraith-region-edit"] == "manual-inpaint"
+    assert response.headers["x-synvoraith-changed-pixels"] == "440"
+
+
+def test_manual_region_removal_rejects_out_of_bounds_selection():
+    response = client.post(
+        "/image/remove-region",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={"x": "40", "y": "20", "width": "30", "height": "20"},
+    )
+    assert response.status_code == 400
+    assert "within the image boundaries" in response.json()["detail"]
