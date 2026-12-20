@@ -156,3 +156,23 @@ def test_replace_text_endpoint_rejects_out_of_bounds_region():
         data={"edits": '[{"x": 40, "y": 20, "width": 30, "height": 20, "text": "OUT"}]'},
     )
     assert response.status_code == 400
+
+
+def test_api_can_import_from_render_api_root_directory():
+    """Render's native Python start command imports app as a top-level module."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    api_root = Path(__file__).resolve().parents[1] / "api"
+    environment = os.environ.copy()
+    result = subprocess.run(
+        [sys.executable, "-c", "import app; assert callable(app.replace_text_regions)"],
+        cwd=api_root,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
