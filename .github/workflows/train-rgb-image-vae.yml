@@ -1,13 +1,8 @@
 name: Train RGB image variation VAE
 on:
+  # Training is deliberately manual: unrelated PR commits must not cancel and
+  # restart a CPU-intensive 30-epoch job.
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - "rgb_image_vae.py"
-      - "train_rgb_image_vae.py"
-      - ".github/workflows/train-rgb-image-vae.yml"
-      - "tests/test_rgb_image_vae.py"
 permissions:
   contents: read
 
