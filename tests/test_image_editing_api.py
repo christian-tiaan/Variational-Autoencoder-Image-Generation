@@ -363,3 +363,27 @@ def test_user_guided_foreground_cutout_rejects_invalid_rectangle():
     )
     assert response.status_code == 400
     assert "stay within the image" in response.json()["detail"]
+
+
+def test_text_replacement_shrinks_long_text_to_detected_box(monkeypatch):
+    from PIL import ImageDraw
+    from api.image_editing import replace_text_regions
+
+    drawn = []
+    original_text = ImageDraw.ImageDraw.text
+
+    def capture_text(self, xy, text, *args, **kwargs):
+        font = kwargs.get("font")
+        bounds = self.textbbox((0, 0), text, font=font)
+        drawn.append((bounds[2] - bounds[0], bounds[3] - bounds[1]))
+        return original_text(self, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", capture_text)
+    result = replace_text_regions(
+        Image.new("RGB", (120, 60), (245, 245, 245)),
+        [{"x": 10, "y": 20, "width": 28, "height": 12, "text": "WIDE"}],
+    )
+    assert result.size == (120, 60)
+    assert drawn
+    assert drawn[0][0] <= 28
+    assert drawn[0][1] <= 12
