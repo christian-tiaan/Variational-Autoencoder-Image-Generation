@@ -379,8 +379,19 @@ def export_color_layers(image: Image.Image, clusters: int = 8, min_area_ratio: f
             bundle.writestr(filename, output.getvalue())
             pixels_in_layer = source[component_mask]
             mean = pixels_in_layer.mean(axis=0).round().astype(int).tolist()
-            manifest["layers"].append({"file": filename, "x": x, "y": y, "width": w,
-                "height": h, "area_pixels": area,
-                "mean_color": "#{:02X}{:02X}{:02X}".format(*mean)})
+            manifest["layers"].append({
+                "id": f"layer_{index:02d}",
+                "file": filename,
+                "cluster_id": int(cluster_id),
+                "x": x, "y": y, "width": w, "height": h,
+                "area_pixels": int(area),
+                "coverage_ratio": round(float(area) / float(width * height), 6),
+                "center": {"x": round(x + w / 2.0, 2), "y": round(y + h / 2.0, 2)},
+                "normalized_bounds": {
+                    "x": round(x / width, 6), "y": round(y / height, 6),
+                    "width": round(w / width, 6), "height": round(h / height, 6),
+                },
+                "mean_color": "#{:02X}{:02X}{:02X}".format(*mean),
+            })
         bundle.writestr("manifest.json", json.dumps(manifest, indent=2))
     return archive.getvalue()
