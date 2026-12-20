@@ -1,0 +1,219 @@
+"""HTTP tests for arbitrary RGB image upload, analysis, and editing."""
+from io import BytesIO
+from PIL import Image
+from fastapi.testclient import TestClient
+from api.app import app
+
+client = TestClient(app)
+
+
+def make_png(color=(180, 60, 30), size=(47, 31)):
+    data = BytesIO()
+    Image.new("RGB", size, color=color).save(data, format="PNG")
+    return data.getvalue()
+
+
+def test_image_analyze_extracts_rgb_dimensions_and_palette():
+    response = client.post("/image/analyze", files={"file": ("source.png", make_png(), "image/png")})
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["width"], body["height"], body["mode"]) == (47, 31, "RGB")
+    assert body["dominant_colors"][0]["hex"] == "#B43C1E"
+
+
+def test_image_upload_applies_exif_orientation_before_returning_dimensions():
+    source = Image.new("RGB", (47, 31), (180, 60, 30))
+    exif = Image.Exif()
+    exif[274] = 6  # Rotate 90 degrees clockwise for display.
+    data = BytesIO()
+    source.save(data, format="JPEG", exif=exif)
+    response = client.post(
+        "/image/analyze",
+        files={"file": ("camera.jpg", data.getvalue(), "image/jpeg")},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["width"], body["height"]) == (31, 47)
+
+
+def test_ocr_extracts_both_word_boxes_and_grouped_editable_lines(monkeypatch):
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from api.image_editing import extract_text_regions
+
+    fake = ModuleType("pytesseract")
+    fake.Output = SimpleNamespace(DICT="dict")
+    fake.image_to_data = lambda *args, **kwargs: {
+        "text": ["SYN", "VORAITH", "AI"],
+        "conf": ["90", "92", "88"],
+        "left": [10, 40, 10], "top": [12, 12, 40],
+        "width": [25, 48, 18], "height": [10, 10, 9],
+        "block_num": [1, 1, 1], "par_num": [1, 1, 1],
+        "line_num": [1, 1, 2],
+    }
+    monkeypatch.setitem(sys.modules, "pytesseract", fake)
+    result = extract_text_regions(Image.new("RGB", (100, 70), "white"))
+    assert len(result["regions"]) == 3
+    assert len(result["lines"]) == 2
+    assert result["lines"][0] == {
+        "text": "SYN VORAITH", "confidence": 91.0,
+        "x": 10, "y": 12, "width": 78, "height": 10, "word_count": 2,
+    }
+    assert result["lines"][1]["text"] == "AI"
+
+
+def test_image_edit_preserves_rgb_and_source_dimensions():
+    response = client.post("/image/edit?preset=vivid", files={"file": ("source.png", make_png(), "image/png")})
+    assert response.status_code == 200
+    result = Image.open(BytesIO(response.content))
+    assert result.mode == "RGB"
+    assert result.size == (47, 31)
+
+
+def test_image_edit_rejects_unknown_preset():
+    response = client.post("/image/edit?preset=monochrome", files={"file": ("source.png", make_png(), "image/png")})
+    assert response.status_code == 400
+
+
+def test_image_analyze_rejects_non_image_upload():
+    response = client.post("/image/analyze", files={"file": ("source.txt", b"not image", "text/plain")})
+    assert response.status_code == 415
+
+
+def test_extract_text_returns_pixel_regions(monkeypatch):
+    from api import app as api_module
+    expected = {
+        "width": 47, "height": 31, "engine": "tesseract",
+        "text": "SYNVORAITH",
+        "regions": [{
+            "text": "SYNVORAITH", "confidence": 96.2,
+            "x": 4, "y": 5, "width": 32, "height": 8,
+        }],
+    }
+    monkeypatch.setattr(api_module, "extract_text_regions", lambda image: expected)
+    response = client.post(
+        "/image/extract-text",
+        files={"file": ("source.png", make_png(), "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_extract_text_reports_missing_ocr_engine(monkeypatch):
+    from api import app as api_module
+    def unavailable(image):
+        raise RuntimeError("Tesseract OCR is not installed.")
+    monkeypatch.setattr(api_module, "extract_text_regions", unavailable)
+    response = client.post(
+        "/image/extract-text",
+        files={"file": ("source.png", make_png(), "image/png")},
+    )
+    assert response.status_code == 503
+    assert "Tesseract OCR is not installed" in response.json()["detail"]
+
+
+def test_foreground_segmentation_endpoint_returns_transparent_png(monkeypatch):
+    from api import app as api_module
+    def fake_cutout(image):
+        return image.convert("RGBA")
+    monkeypatch.setattr(api_module, "extract_foreground", fake_cutout)
+    response = client.post(
+        "/image/segment",
+        files={"file": ("source.png", make_png(), "image/png")},
+    )
+    assert response.status_code == 200
+    result = Image.open(BytesIO(response.content))
+    assert result.mode == "RGBA"
+    assert result.size == (47, 31)
+
+
+def test_foreground_segmentation_rejects_tiny_image(monkeypatch):
+    from api import app as api_module
+    def invalid(image):
+        raise ValueError("Image must be at least 12 × 12 pixels for foreground segmentation.")
+    monkeypatch.setattr(api_module, "extract_foreground", invalid)
+    response = client.post(
+        "/image/segment",
+        files={"file": ("source.png", make_png(), "image/png")},
+    )
+    assert response.status_code == 400
+
+
+def test_foreground_segmentation_real_grabcut_keeps_central_subject_transparent_background():
+    """Exercise OpenCV itself, not just a mocked HTTP response."""
+    from api.image_editing import extract_foreground
+    source = Image.new("RGB", (160, 120), (25, 45, 70))
+    # A high-contrast central subject with a clear margin from the image edges.
+    from PIL import ImageDraw
+    draw = ImageDraw.Draw(source)
+    draw.rounded_rectangle((48, 22, 112, 98), radius=8, fill=(230, 90, 35))
+    result = extract_foreground(source)
+    assert result.mode == "RGBA"
+    assert result.size == source.size
+    alpha = result.getchannel("A")
+    assert alpha.getpixel((80, 60)) > 200
+    assert alpha.getpixel((4, 4)) < 40
+
+
+def test_foreground_segmentation_rejects_small_input_directly():
+    from api.image_editing import extract_foreground
+    import pytest
+    with pytest.raises(ValueError, match="at least 12"):
+        extract_foreground(Image.new("RGB", (8, 8), "red"))
+
+
+def test_replace_text_endpoint_inpaints_and_returns_full_resolution_png():
+    from PIL import ImageDraw
+    source = Image.new("RGB", (160, 80), (235, 230, 220))
+    draw = ImageDraw.Draw(source)
+    draw.text((30, 25), "OLD", fill=(10, 10, 10))
+    data = BytesIO()
+    source.save(data, format="PNG")
+    response = client.post(
+        "/image/replace-text",
+        files={"file": ("source.png", data.getvalue(), "image/png")},
+        data={"edits": '[{"x": 28, "y": 22, "width": 35, "height": 18, "text": "NEW"}]'},
+    )
+    assert response.status_code == 200
+    result = Image.open(BytesIO(response.content))
+    assert result.mode == "RGB"
+    assert result.size == source.size
+    assert response.headers["x-synvoraith-text-edit"] == "inpainted-overlay"
+
+
+def test_replace_text_endpoint_rejects_invalid_json():
+    response = client.post(
+        "/image/replace-text",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={"edits": "not-json"},
+    )
+    assert response.status_code == 400
+
+
+def test_replace_text_endpoint_rejects_out_of_bounds_region():
+    response = client.post(
+        "/image/replace-text",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={"edits": '[{"x": 40, "y": 20, "width": 30, "height": 20, "text": "OUT"}]'},
+    )
+    assert response.status_code == 400
+
+
+def test_api_can_import_from_render_api_root_directory():
+    """Render's native Python start command imports app as a top-level module."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    api_root = Path(__file__).resolve().parents[1] / "api"
+    environment = os.environ.copy()
+    result = subprocess.run(
+        [sys.executable, "-c", "import app; assert callable(app.replace_text_regions)"],
+        cwd=api_root,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
