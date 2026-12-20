@@ -387,3 +387,29 @@ def test_text_replacement_shrinks_long_text_to_detected_box(monkeypatch):
     assert drawn
     assert drawn[0][0] <= 28
     assert drawn[0][1] <= 12
+
+
+def test_text_replacement_fallback_font_never_overflows_box(monkeypatch):
+    import os
+    from PIL import ImageDraw, ImageFont
+    from api.image_editing import replace_text_regions
+
+    default_font = ImageFont.load_default()
+    monkeypatch.setattr(os.path, "exists", lambda _path: False)
+    monkeypatch.setattr(ImageFont, "load_default", lambda **_kwargs: default_font)
+    drawn = []
+    original_text = ImageDraw.ImageDraw.text
+
+    def capture_text(self, xy, text, *args, **kwargs):
+        bounds = self.textbbox((0, 0), text, font=kwargs.get("font"))
+        drawn.append((text, bounds[2] - bounds[0]))
+        return original_text(self, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", capture_text)
+    replace_text_regions(
+        Image.new("RGB", (100, 50), "white"),
+        [{"x": 5, "y": 10, "width": 20, "height": 12, "text": "REPLACEMENT TEXT"}],
+    )
+    assert drawn
+    assert drawn[0][1] <= 20
+    assert drawn[0][0] != "REPLACEMENT TEXT"
