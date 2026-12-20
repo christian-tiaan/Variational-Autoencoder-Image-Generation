@@ -10,6 +10,10 @@ on:
       - ".github/workflows/train-sharpness-aware.yml"
   workflow_dispatch:
 
+concurrency:
+  group: sharpness-aware-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
