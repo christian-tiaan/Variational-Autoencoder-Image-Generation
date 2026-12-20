@@ -96,3 +96,26 @@ def test_foreground_segmentation_rejects_tiny_image(monkeypatch):
         files={"file": ("source.png", make_png(), "image/png")},
     )
     assert response.status_code == 400
+
+
+def test_foreground_segmentation_real_grabcut_keeps_central_subject_transparent_background():
+    """Exercise OpenCV itself, not just a mocked HTTP response."""
+    from api.image_editing import extract_foreground
+    source = Image.new("RGB", (160, 120), (25, 45, 70))
+    # A high-contrast central subject with a clear margin from the image edges.
+    from PIL import ImageDraw
+    draw = ImageDraw.Draw(source)
+    draw.rounded_rectangle((48, 22, 112, 98), radius=8, fill=(230, 90, 35))
+    result = extract_foreground(source)
+    assert result.mode == "RGBA"
+    assert result.size == source.size
+    alpha = result.getchannel("A")
+    assert alpha.getpixel((80, 60)) > 200
+    assert alpha.getpixel((4, 4)) < 40
+
+
+def test_foreground_segmentation_rejects_small_input_directly():
+    from api.image_editing import extract_foreground
+    import pytest
+    with pytest.raises(ValueError, match="at least 12"):
+        extract_foreground(Image.new("RGB", (8, 8), "red"))
