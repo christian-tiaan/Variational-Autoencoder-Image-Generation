@@ -32,7 +32,8 @@ button{background:var(--accent);color:#1b160c;border:0;border-radius:10px;paddin
 <div id="textExtraction" class="muted" aria-live="polite"></div>
 <div class="actions"><button id="applyTextEdits" disabled>Apply text edits to image</button></div>
 <canvas id="textEditCanvas" class="preview" hidden></canvas>
-<a id="textEditDownload" class="download" download="synvoraith-text-edited.png" hidden>Download text-edited image</a>\n<div id="segmentResult" class="muted" aria-live="polite"></div>\n<img id="segmentPreview" class="preview" alt="Approximate transparent foreground cutout" hidden>\n<a id="segmentDownload" class="download" download="synvoraith-foreground-cutout.png" hidden>Download transparent foreground PNG</a>
+<a id="textEditDownload" class="download" download="synvoraith-text-edited.png" hidden>Download text-edited image</a>
+<div id="segmentResult" class="muted" aria-live="polite"></div>\n<img id="segmentPreview" class="preview" alt="Approximate transparent foreground cutout" hidden>\n<a id="segmentDownload" class="download" download="synvoraith-foreground-cutout.png" hidden>Download transparent foreground PNG</a>
 <p class="muted">Text overlay editor: replaces detected text boxes with a plain background and your edited text. It does not reconstruct complex backgrounds; keep the original image to preserve those details.</p>
 <img id="editedPreview" class="preview" alt="Edited RGB image" hidden>
 <a id="editedDownload" class="download" download="synvoraith-edited-image.png" hidden>Download edited image</a>
