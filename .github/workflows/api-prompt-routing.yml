@@ -37,5 +37,17 @@ jobs:
           python-version: "3.12"
       - name: Install lightweight API test dependencies
         run: python -m pip install --upgrade pytest fastapi httpx pillow python-multipart
+      - name: Check website JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("web/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
+          if not scripts:
+              raise SystemExit("No inline JavaScript block found in web/index.html")
+          Path("/tmp/synvoraith-site.js").write_text("\\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/synvoraith-site.js
       - name: Test prompt routing and HTTP contracts
         run: python -m pytest -q tests/test_prompt_categories.py tests/test_api_contract.py tests/test_image_editing_api.py
