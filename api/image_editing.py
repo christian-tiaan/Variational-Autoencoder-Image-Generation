@@ -83,6 +83,8 @@ def extract_text_regions(image: Image.Image, min_confidence: float = 35.0) -> di
             "Install the Tesseract system package and retry."
         ) from exc
     regions = []
+    line_groups = {}
+    item_count = len(data.get("text", []))
     for index, raw_text in enumerate(data.get("text", [])):
         value = str(raw_text).strip()
         try:
@@ -95,11 +97,35 @@ def extract_text_regions(image: Image.Image, min_confidence: float = 35.0) -> di
         width, height = int(data["width"][index]), int(data["height"][index])
         if width <= 0 or height <= 0:
             continue
-        regions.append({"text": value, "confidence": round(confidence, 1),
-                        "x": x, "y": y, "width": width, "height": height})
+        region = {"text": value, "confidence": round(confidence, 1),
+                  "x": x, "y": y, "width": width, "height": height}
+        regions.append(region)
+        key = tuple(int(data.get(field, [0] * item_count)[index])
+                    for field in ("block_num", "par_num", "line_num"))
+        group = line_groups.setdefault(key, {"words": [], "left": x, "top": y,
+                                             "right": x + width, "bottom": y + height,
+                                             "confidence_total": 0.0})
+        group["words"].append(value)
+        group["left"] = min(group["left"], x)
+        group["top"] = min(group["top"], y)
+        group["right"] = max(group["right"], x + width)
+        group["bottom"] = max(group["bottom"], y + height)
+        group["confidence_total"] += confidence
+    lines = []
+    for group in line_groups.values():
+        count = len(group["words"])
+        lines.append({
+            "text": " ".join(group["words"]),
+            "confidence": round(group["confidence_total"] / count, 1),
+            "x": group["left"], "y": group["top"],
+            "width": group["right"] - group["left"],
+            "height": group["bottom"] - group["top"],
+            "word_count": count,
+        })
+    lines.sort(key=lambda item: (item["y"], item["x"]))
     return {"width": image.width, "height": image.height, "engine": "tesseract",
-            "regions": regions, "text": " ".join(item["text"] for item in regions)}
-
+            "regions": regions, "lines": lines,
+            "text": " ".join(item["text"] for item in regions)}
 
 def extract_foreground(image: Image.Image, iterations: int = 5) -> Image.Image:
     """Estimate a centered foreground with OpenCV GrabCut and return transparent PNG-ready RGBA.
