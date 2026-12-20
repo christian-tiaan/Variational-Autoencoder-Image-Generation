@@ -1,0 +1,235 @@
+"""Source-preserving RGB image edits for arbitrary user uploads.
+
+These deterministic edits retain the uploaded composition and are deliberately
+separate from generative-model output. They do not claim to rewrite text or
+reconstruct hidden image regions.
+"""
+from __future__ import annotations
+from collections import Counter
+from io import BytesIO
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+
+
+PRESETS = ("natural", "vivid", "warm", "cool", "bright", "crisp")
+
+
+def apply_preset(image: Image.Image, preset: str) -> Image.Image:
+    if preset not in PRESETS:
+        raise ValueError(f"preset must be one of: {', '.join(PRESETS)}")
+    result = image.convert("RGB")
+    if preset == "natural":
+        return result.copy()
+    if preset == "vivid":
+        result = ImageEnhance.Color(result).enhance(1.28)
+        result = ImageEnhance.Contrast(result).enhance(1.08)
+    elif preset == "warm":
+        r, g, b = result.split()
+        result = Image.merge("RGB", (r.point(lambda x: min(255, int(x * 1.06 + 3))),
+                                     g.point(lambda x: min(255, int(x * 1.015))),
+                                     b.point(lambda x: int(x * 0.94))))
+    elif preset == "cool":
+        r, g, b = result.split()
+        result = Image.merge("RGB", (r.point(lambda x: int(x * 0.94)),
+                                     g.point(lambda x: min(255, int(x * 1.01))),
+                                     b.point(lambda x: min(255, int(x * 1.07 + 2)))))
+    elif preset == "bright":
+        result = ImageEnhance.Brightness(result).enhance(1.12)
+        result = ImageEnhance.Contrast(result).enhance(1.03)
+    elif preset == "crisp":
+        result = ImageEnhance.Contrast(result).enhance(1.12)
+        result = result.filter(ImageFilter.UnsharpMask(radius=1.2, percent=115, threshold=3))
+    return result
+
+
+def extract_image_metadata(image: Image.Image, palette_size: int = 6) -> dict:
+    rgb = image.convert("RGB")
+    sample = rgb.copy()
+    sample.thumbnail((256, 256))
+    quantized = sample.quantize(colors=palette_size, method=Image.Quantize.MEDIANCUT)
+    colors = quantized.getcolors(maxcolors=palette_size * 256) or []
+    palette = quantized.getpalette() or []
+    colors.sort(reverse=True)
+    dominant = []
+    total = max(1, sum(count for count, _ in colors))
+    for count, index in colors[:palette_size]:
+        offset = index * 3
+        if offset + 2 < len(palette):
+            red, green, blue = palette[offset:offset + 3]
+            dominant.append({"hex": f"#{red:02X}{green:02X}{blue:02X}",
+                             "share": round(count / total, 4)})
+    return {"width": rgb.width, "height": rgb.height, "mode": "RGB",
+            "dominant_colors": dominant}
+
+
+def encode_png(image: Image.Image) -> bytes:
+    output = BytesIO()
+    image.save(output, format="PNG", optimize=True)
+    return output.getvalue()
+
+
+def extract_text_regions(image: Image.Image, min_confidence: float = 35.0) -> dict:
+    """Extract OCR text and pixel bounding boxes using the free Tesseract engine."""
+    try:
+        import pytesseract
+        from pytesseract import Output
+        data = pytesseract.image_to_data(
+            image.convert("RGB"), output_type=Output.DICT, config="--psm 11"
+        )
+    except ImportError as exc:
+        raise RuntimeError("OCR dependency is unavailable; install pytesseract and Tesseract OCR.") from exc
+    except Exception as exc:
+        raise RuntimeError(
+            "Tesseract OCR is not installed or could not process this image. "
+            "Install the Tesseract system package and retry."
+        ) from exc
+    regions = []
+    line_groups = {}
+    for index, raw_text in enumerate(data.get("text", [])):
+        value = str(raw_text).strip()
+        try:
+            confidence = float(data["conf"][index])
+        except (KeyError, TypeError, ValueError):
+            confidence = -1.0
+        if not value or confidence < min_confidence:
+            continue
+        x, y = int(data["left"][index]), int(data["top"][index])
+        width, height = int(data["width"][index]), int(data["height"][index])
+        if width <= 0 or height <= 0:
+            continue
+        region = {"text": value, "confidence": round(confidence, 1),
+                  "x": x, "y": y, "width": width, "height": height}
+        regions.append(region)
+        # Tesseract's hierarchy lets the editor expose whole text lines as well as words.
+        key = tuple(int(data.get(field, [0] * len(data.get("text", [])))[index])
+                    for field in ("block_num", "par_num", "line_num"))
+        group = line_groups.setdefault(key, {"words": [], "left": x, "top": y,
+                                             "right": x + width, "bottom": y + height,
+                                             "confidence_total": 0.0})
+        group["words"].append(value)
+        group["left"] = min(group["left"], x)
+        group["top"] = min(group["top"], y)
+        group["right"] = max(group["right"], x + width)
+        group["bottom"] = max(group["bottom"], y + height)
+        group["confidence_total"] += confidence
+    lines = []
+    for group in line_groups.values():
+        count = len(group["words"])
+        lines.append({
+            "text": " ".join(group["words"]),
+            "confidence": round(group["confidence_total"] / count, 1),
+            "x": group["left"], "y": group["top"],
+            "width": group["right"] - group["left"],
+            "height": group["bottom"] - group["top"],
+            "word_count": count,
+        })
+    lines.sort(key=lambda item: (item["y"], item["x"]))
+    return {"width": image.width, "height": image.height, "engine": "tesseract",
+            "regions": regions, "lines": lines,
+            "text": " ".join(item["text"] for item in regions)}
+
+def extract_foreground(image: Image.Image, iterations: int = 5) -> Image.Image:
+    """Estimate a centered foreground with OpenCV GrabCut and return transparent PNG-ready RGBA.
+
+    This is an automatic rectangle-based estimate, not semantic object recognition.
+    It works best when one main subject is near the center and separated from the edges.
+    """
+    try:
+        import cv2
+        import numpy as np
+    except ImportError as exc:
+        raise RuntimeError("Foreground segmentation requires opencv-python-headless.") from exc
+
+    rgb = image.convert("RGB")
+    width, height = rgb.size
+    if width < 12 or height < 12:
+        raise ValueError("Image must be at least 12 × 12 pixels for foreground segmentation.")
+    # Work at a bounded size to avoid excessive CPU and memory for large uploads.
+    scale = min(1.0, 1200.0 / max(width, height))
+    work_size = (max(12, round(width * scale)), max(12, round(height * scale)))
+    work = rgb.resize(work_size, Image.Resampling.LANCZOS) if work_size != rgb.size else rgb
+    pixels = np.asarray(work, dtype=np.uint8)
+    h, w = pixels.shape[:2]
+    margin_x, margin_y = max(1, round(w * 0.035)), max(1, round(h * 0.035))
+    rect = (margin_x, margin_y, max(1, w - 2 * margin_x), max(1, h - 2 * margin_y))
+    mask = np.zeros((h, w), np.uint8)
+    background_model = np.zeros((1, 65), np.float64)
+    foreground_model = np.zeros((1, 65), np.float64)
+    try:
+        cv2.grabCut(pixels, mask, rect, background_model, foreground_model,
+                    max(1, min(int(iterations), 8)), cv2.GC_INIT_WITH_RECT)
+    except cv2.error as exc:
+        raise RuntimeError("Foreground estimation failed. Try an image with a clearer central subject.") from exc
+    alpha = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    # Remove isolated speckles and soften only the mask boundary.
+    kernel = np.ones((3, 3), np.uint8)
+    alpha = cv2.morphologyEx(alpha, cv2.MORPH_OPEN, kernel)
+    alpha = cv2.GaussianBlur(alpha, (3, 3), 0.7)
+    if alpha.shape[1] != width or alpha.shape[0] != height:
+        alpha = cv2.resize(alpha, (width, height), interpolation=cv2.INTER_CUBIC)
+    rgba = np.dstack((np.asarray(rgb, dtype=np.uint8), alpha.clip(0, 255).astype(np.uint8)))
+    return Image.fromarray(rgba, mode="RGBA")
+
+
+def replace_text_regions(image: Image.Image, edits: list[dict]) -> Image.Image:
+    """Inpaint selected OCR boxes, then draw replacement text on the restored image.
+
+    This is a practical baseline: OpenCV reconstructs local background texture,
+    while replacement typography is newly rendered and will not exactly preserve
+    the source font, kerning, or effects.
+    """
+    try:
+        import cv2
+        import numpy as np
+    except ImportError as exc:
+        raise RuntimeError("Text replacement requires opencv-python-headless.") from exc
+    if not isinstance(edits, list) or not edits or len(edits) > 100:
+        raise ValueError("Provide between 1 and 100 text-region edits.")
+    rgb = image.convert("RGB")
+    width, height = rgb.size
+    source = np.asarray(rgb, dtype=np.uint8)
+    mask = np.zeros((height, width), dtype=np.uint8)
+    normalized = []
+    for index, edit in enumerate(edits):
+        if not isinstance(edit, dict):
+            raise ValueError(f"Edit {index + 1} must be an object.")
+        try:
+            x, y = int(edit["x"]), int(edit["y"])
+            box_width, box_height = int(edit["width"]), int(edit["height"])
+            replacement = str(edit["text"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Edit {index + 1} needs x, y, width, height, and text.") from exc
+        if len(replacement) > 500:
+            raise ValueError(f"Replacement text {index + 1} must be 500 characters or fewer.")
+        if box_width < 1 or box_height < 1 or x < 0 or y < 0 or x + box_width > width or y + box_height > height:
+            raise ValueError(f"Edit {index + 1} is outside the image bounds.")
+        pad = max(2, round(min(box_width, box_height) * 0.16))
+        left, top = max(0, x - pad), max(0, y - pad)
+        right, bottom = min(width, x + box_width + pad), min(height, y + box_height + pad)
+        cv2.rectangle(mask, (left, top), (right - 1, bottom - 1), 255, thickness=-1)
+        normalized.append((x, y, box_width, box_height, replacement))
+    # A small dilation removes anti-aliased glyph remnants around OCR boxes.
+    mask = cv2.dilate(mask, np.ones((3, 3), dtype=np.uint8), iterations=1)
+    restored = cv2.inpaint(cv2.cvtColor(source, cv2.COLOR_RGB2BGR), mask, 3, cv2.INPAINT_TELEA)
+    result = Image.fromarray(cv2.cvtColor(restored, cv2.COLOR_BGR2RGB))
+    from PIL import ImageDraw, ImageFont
+    draw = ImageDraw.Draw(result)
+    try:
+        font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+        if not __import__("os").path.exists(font_path):
+            font_path = None
+    except Exception:
+        font_path = None
+    for x, y, box_width, box_height, replacement in normalized:
+        if not replacement:
+            continue
+        font_size = max(8, round(box_height * 0.82))
+        font = ImageFont.truetype(font_path, font_size) if font_path else ImageFont.load_default()
+        # Pick a contrasting neutral ink from the original pixels around the box.
+        x0, y0 = max(0, x - 3), max(0, y - 3)
+        x1, y1 = min(width, x + box_width + 3), min(height, y + box_height + 3)
+        patch = source[y0:y1, x0:x1]
+        luminance = float(np.mean(patch @ np.array([0.2126, 0.7152, 0.0722])))
+        ink = (20, 20, 20) if luminance > 145 else (245, 245, 245)
+        draw.text((x, y), replacement, fill=ink, font=font, anchor="lt",
+                  stroke_width=0)
+    return result
