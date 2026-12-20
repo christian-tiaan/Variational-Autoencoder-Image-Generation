@@ -14,7 +14,7 @@ from typing import Any
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -419,13 +419,15 @@ async def _read_rgb_upload(file: UploadFile) -> Image.Image:
         raise HTTPException(status_code=400, detail="The uploaded image is empty.")
     try:
         with Image.open(io.BytesIO(raw)) as source:
-            width, height = source.size
-            if width < 1 or height < 1 or width * height > MAX_IMAGE_PIXELS:
-                raise HTTPException(status_code=413, detail="Image dimensions must not exceed 20 megapixels.")
             if source.format != expected_format:
                 raise HTTPException(status_code=415, detail="The file content does not match its declared image type.")
-            source.load()
-            return source.convert("RGB")
+            # Apply camera orientation before validating dimensions and returning pixel coordinates.
+            oriented = ImageOps.exif_transpose(source)
+            width, height = oriented.size
+            if width < 1 or height < 1 or width * height > MAX_IMAGE_PIXELS:
+                raise HTTPException(status_code=413, detail="Image dimensions must not exceed 20 megapixels.")
+            oriented.load()
+            return oriented.convert("RGB")
     except HTTPException:
         raise
     except Exception as exc:
