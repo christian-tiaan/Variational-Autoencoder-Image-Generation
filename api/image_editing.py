@@ -99,3 +99,46 @@ def extract_text_regions(image: Image.Image, min_confidence: float = 35.0) -> di
                         "x": x, "y": y, "width": width, "height": height})
     return {"width": image.width, "height": image.height, "engine": "tesseract",
             "regions": regions, "text": " ".join(item["text"] for item in regions)}
+
+
+def extract_foreground(image: Image.Image, iterations: int = 5) -> Image.Image:
+    """Estimate a centered foreground with OpenCV GrabCut and return transparent PNG-ready RGBA.
+
+    This is an automatic rectangle-based estimate, not semantic object recognition.
+    It works best when one main subject is near the center and separated from the edges.
+    """
+    try:
+        import cv2
+        import numpy as np
+    except ImportError as exc:
+        raise RuntimeError("Foreground segmentation requires opencv-python-headless.") from exc
+
+    rgb = image.convert("RGB")
+    width, height = rgb.size
+    if width < 12 or height < 12:
+        raise ValueError("Image must be at least 12 × 12 pixels for foreground segmentation.")
+    # Work at a bounded size to avoid excessive CPU and memory for large uploads.
+    scale = min(1.0, 1200.0 / max(width, height))
+    work_size = (max(12, round(width * scale)), max(12, round(height * scale)))
+    work = rgb.resize(work_size, Image.Resampling.LANCZOS) if work_size != rgb.size else rgb
+    pixels = np.asarray(work, dtype=np.uint8)
+    h, w = pixels.shape[:2]
+    margin_x, margin_y = max(1, round(w * 0.035)), max(1, round(h * 0.035))
+    rect = (margin_x, margin_y, max(1, w - 2 * margin_x), max(1, h - 2 * margin_y))
+    mask = np.zeros((h, w), np.uint8)
+    background_model = np.zeros((1, 65), np.float64)
+    foreground_model = np.zeros((1, 65), np.float64)
+    try:
+        cv2.grabCut(pixels, mask, rect, background_model, foreground_model,
+                    max(1, min(int(iterations), 8)), cv2.GC_INIT_WITH_RECT)
+    except cv2.error as exc:
+        raise RuntimeError("Foreground estimation failed. Try an image with a clearer central subject.") from exc
+    alpha = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    # Remove isolated speckles and soften only the mask boundary.
+    kernel = np.ones((3, 3), np.uint8)
+    alpha = cv2.morphologyEx(alpha, cv2.MORPH_OPEN, kernel)
+    alpha = cv2.GaussianBlur(alpha, (3, 3), 0.7)
+    if alpha.shape[1] != width or alpha.shape[0] != height:
+        alpha = cv2.resize(alpha, (width, height), interpolation=cv2.INTER_CUBIC)
+    rgba = np.dstack((np.asarray(rgb, dtype=np.uint8), alpha.clip(0, 255).astype(np.uint8)))
+    return Image.fromarray(rgba, mode="RGBA")
