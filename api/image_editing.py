@@ -298,3 +298,75 @@ def remove_image_region(
     mask[y:y + height, x:x + width] = 255
     restored = cv2.inpaint(pixels, mask, float(inpaint_radius), cv2.INPAINT_TELEA)
     return Image.fromarray(restored, mode="RGB"), width * height
+
+
+
+def export_color_layers(image: Image.Image, clusters: int = 8, min_area_ratio: float = 0.004, max_layers: int = 24) -> bytes:
+    """Export approximate connected colour regions as separate transparent PNG layers in a ZIP.
+
+    This is unsupervised colour segmentation, not semantic logo/object detection.
+    """
+    import json
+    import zipfile
+    try:
+        import cv2
+        import numpy as np
+    except ImportError as exc:
+        raise RuntimeError("Layer extraction requires opencv-python-headless and numpy.") from exc
+    if isinstance(clusters, bool) or not isinstance(clusters, int) or not 2 <= clusters <= 16:
+        raise ValueError("clusters must be a whole number between 2 and 16.")
+    if not 0 < min_area_ratio <= 0.1:
+        raise ValueError("min_area_ratio must be greater than 0 and at most 0.1.")
+
+    rgb = image.convert("RGB")
+    width, height = rgb.size
+    scale = min(1.0, 900.0 / max(width, height))
+    work_size = (max(1, round(width * scale)), max(1, round(height * scale)))
+    work = rgb.resize(work_size, Image.Resampling.BILINEAR) if work_size != rgb.size else rgb
+    pixels = np.asarray(work, dtype=np.uint8)
+    lab = cv2.cvtColor(pixels, cv2.COLOR_RGB2LAB)
+    samples = lab.reshape((-1, 3)).astype(np.float32)
+    cv2.setRNGSeed(17)
+    _, labels, centers = cv2.kmeans(samples, clusters, None,
+        (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 25, 1.0),
+        1, cv2.KMEANS_PP_CENTERS)
+    label_map = labels.reshape((work_size[1], work_size[0]))
+    if work_size != (width, height):
+        label_map = cv2.resize(label_map, (width, height), interpolation=cv2.INTER_NEAREST)
+
+    source = np.asarray(rgb, dtype=np.uint8)
+    minimum_area = max(16, int(width * height * min_area_ratio))
+    components = []
+    for cluster_id in range(clusters):
+        binary = (label_map == cluster_id).astype(np.uint8)
+        count, component_map, stats, _ = cv2.connectedComponentsWithStats(binary, 8)
+        for component_id in range(1, count):
+            x, y, w, h, area = (int(value) for value in stats[component_id])
+            if area < minimum_area:
+                continue
+            components.append((area, cluster_id, component_map == component_id, x, y, w, h))
+    components.sort(key=lambda item: item[0], reverse=True)
+    components = components[:max_layers]
+    if not components:
+        raise ValueError("No sufficiently large colour regions were found. Try a simpler image.")
+
+    manifest = {"width": width, "height": height, "method": "lab-kmeans-connected-components",
+                "semantic_recognition": False, "layers": []}
+    archive = BytesIO()
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+        for index, (area, cluster_id, component_mask, x, y, w, h) in enumerate(components, 1):
+            rgba = np.zeros((h, w, 4), dtype=np.uint8)
+            rgba[:, :, :3] = source[y:y+h, x:x+w]
+            rgba[:, :, 3] = (component_mask[y:y+h, x:x+w].astype(np.uint8) * 255)
+            layer = Image.fromarray(rgba, mode="RGBA")
+            output = BytesIO()
+            layer.save(output, format="PNG", optimize=True)
+            filename = f"layer_{index:02d}.png"
+            bundle.writestr(filename, output.getvalue())
+            pixels_in_layer = source[component_mask]
+            mean = pixels_in_layer.mean(axis=0).round().astype(int).tolist()
+            manifest["layers"].append({"file": filename, "x": x, "y": y, "width": w,
+                "height": h, "area_pixels": area,
+                "mean_color": "#{:02X}{:02X}{:02X}".format(*mean)})
+        bundle.writestr("manifest.json", json.dumps(manifest, indent=2))
+    return archive.getvalue()
