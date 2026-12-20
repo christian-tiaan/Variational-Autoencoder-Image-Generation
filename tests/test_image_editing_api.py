@@ -89,6 +89,10 @@ def test_extract_text_returns_pixel_regions(monkeypatch):
             "text": "SYNVORAITH", "confidence": 96.2,
             "x": 4, "y": 5, "width": 32, "height": 8,
         }],
+        "lines": [{
+            "text": "SYNVORAITH", "confidence": 96.2,
+            "x": 4, "y": 5, "width": 32, "height": 8, "word_count": 1,
+        }],
     }
     monkeypatch.setattr(api_module, "extract_text_regions", lambda image: expected)
     response = client.post(
