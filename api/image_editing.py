@@ -233,3 +233,35 @@ def replace_text_regions(image: Image.Image, edits: list[dict]) -> Image.Image:
         draw.text((x, y), replacement, fill=ink, font=font, anchor="lt",
                   stroke_width=0)
     return result
+
+
+
+def replace_image_color(
+    image: Image.Image,
+    source_hex: str,
+    target_hex: str,
+    tolerance: int = 24,
+) -> tuple[Image.Image, int]:
+    """Replace pixels near a selected RGB colour while preserving the image layout."""
+    import re
+    try:
+        import numpy as np
+    except ImportError as exc:
+        raise RuntimeError("Colour replacement requires numpy.") from exc
+
+    def parse_hex(value: str, field: str) -> tuple[int, int, int]:
+        if not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            raise ValueError(f"{field} must be a six-digit hex colour such as #FF8800.")
+        return tuple(int(value[index:index + 2], 16) for index in (1, 3, 5))
+
+    source = np.asarray(parse_hex(source_hex, "source_hex"), dtype=np.int16)
+    target = parse_hex(target_hex, "target_hex")
+    if isinstance(tolerance, bool) or not isinstance(tolerance, int) or not 0 <= tolerance <= 100:
+        raise ValueError("tolerance must be a whole number between 0 and 100.")
+
+    pixels = np.asarray(image.convert("RGB"), dtype=np.int16)
+    distance_squared = np.sum((pixels - source) ** 2, axis=2)
+    mask = distance_squared <= tolerance ** 2
+    result = pixels.copy()
+    result[mask] = np.asarray(target, dtype=np.int16)
+    return Image.fromarray(result.astype("uint8"), mode="RGB"), int(mask.sum())
