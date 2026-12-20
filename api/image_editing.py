@@ -127,11 +127,11 @@ def extract_text_regions(image: Image.Image, min_confidence: float = 35.0) -> di
             "regions": regions, "lines": lines,
             "text": " ".join(item["text"] for item in regions)}
 
-def extract_foreground(image: Image.Image, iterations: int = 5) -> Image.Image:
-    """Estimate a centered foreground with OpenCV GrabCut and return transparent PNG-ready RGBA.
+def extract_foreground(image: Image.Image, iterations: int = 5, rect: tuple[int, int, int, int] | None = None) -> Image.Image:
+    """Estimate a foreground with OpenCV GrabCut and return transparent PNG-ready RGBA.
 
-    This is an automatic rectangle-based estimate, not semantic object recognition.
-    It works best when one main subject is near the center and separated from the edges.
+    An optional user-selected source-image rectangle can guide the estimate. This is
+    classical segmentation, not semantic object recognition.
     """
     try:
         import cv2
@@ -150,12 +150,26 @@ def extract_foreground(image: Image.Image, iterations: int = 5) -> Image.Image:
     pixels = np.asarray(work, dtype=np.uint8)
     h, w = pixels.shape[:2]
     margin_x, margin_y = max(1, round(w * 0.035)), max(1, round(h * 0.035))
-    rect = (margin_x, margin_y, max(1, w - 2 * margin_x), max(1, h - 2 * margin_y))
+    if rect is None:
+        grabcut_rect = (margin_x, margin_y, max(1, w - 2 * margin_x), max(1, h - 2 * margin_y))
+    else:
+        if len(rect) != 4 or any(isinstance(value, bool) or not isinstance(value, int) for value in rect):
+            raise ValueError("Selected subject rectangle must contain four whole-number coordinates.")
+        source_x, source_y, source_width, source_height = rect
+        if source_width < 2 or source_height < 2 or source_x < 0 or source_y < 0 or source_x + source_width > width or source_y + source_height > height:
+            raise ValueError("Selected subject rectangle must be at least 2 × 2 pixels and stay within the image.")
+        left = max(1, round(source_x * scale))
+        top = max(1, round(source_y * scale))
+        right = min(w - 1, round((source_x + source_width) * scale))
+        bottom = min(h - 1, round((source_y + source_height) * scale))
+        if right - left < 2 or bottom - top < 2:
+            raise ValueError("Selected subject rectangle is too small at the processing resolution.")
+        grabcut_rect = (left, top, right - left, bottom - top)
     mask = np.zeros((h, w), np.uint8)
     background_model = np.zeros((1, 65), np.float64)
     foreground_model = np.zeros((1, 65), np.float64)
     try:
-        cv2.grabCut(pixels, mask, rect, background_model, foreground_model,
+        cv2.grabCut(pixels, mask, grabcut_rect, background_model, foreground_model,
                     max(1, min(int(iterations), 8)), cv2.GC_INIT_WITH_RECT)
     except cv2.error as exc:
         raise RuntimeError("Foreground estimation failed. Try an image with a clearer central subject.") from exc
