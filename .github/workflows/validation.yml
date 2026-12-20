@@ -2,7 +2,7 @@ name: Repository validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/rgb-image-to-image-variations]
   pull_request:
     branches: [main]
   workflow_dispatch:
