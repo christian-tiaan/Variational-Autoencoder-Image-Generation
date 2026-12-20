@@ -461,7 +461,7 @@ async def segment_uploaded_image(file: UploadFile = File(...)):
 
 @app.post("/image/extract-text")
 async def extract_uploaded_image_text(file: UploadFile = File(...)):
-    """Return OCR text regions with pixel coordinates for an uploaded RGB image."""
+    """Return word-level OCR boxes and grouped editable text-line boxes in source pixels."""
     image = await _read_rgb_upload(file)
     try:
         return extract_text_regions(image)
