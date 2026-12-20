@@ -30,11 +30,11 @@ Create a **Docker** web service from the repository root (leave the root directo
 ## RGB upload analysis and OCR
 
 - `POST /image/analyze` returns source dimensions and dominant RGB colours.
-- `POST /image/extract-text` uses Tesseract OCR to return recognized text and pixel bounding boxes (`x`, `y`, `width`, `height`) for each text region.
+- `POST /image/extract-text` uses Tesseract OCR to return word-level `regions` and grouped `lines`, each with pixel bounding boxes (`x`, `y`, `width`, `height`) and confidence scores. Line groups include a combined text value and `word_count`, so the editor can replace a full line instead of forcing word-by-word edits.
 - `POST /image/replace-text` accepts multipart `file` plus an `edits` JSON form field (`[{x,y,width,height,text}]`), inpaints the selected OCR boxes with OpenCV, and renders replacement text into a full-resolution PNG.
 - `POST /image/edit` applies a source-preserving colour preset.
 
-Install the Python OCR wrapper with the API requirements and install the Tesseract system executable separately (for Debian/Ubuntu: `apt-get install tesseract-ocr`). OCR is optional at runtime: if the executable is missing, the endpoint returns HTTP 503 with an actionable message. OCR regions can be passed to `/image/replace-text` for local-background inpainting and text overlay. The replacement font and effects are newly rendered and do not preserve the original typography exactly. The frontend exposes editable text fields and downloads the edited full-resolution PNG. Logos, semantic object masks, automatic template decomposition, and arbitrary object replacement are not implemented.
+Install the Python OCR wrapper with the API requirements and install the Tesseract system executable separately (for Debian/Ubuntu: `apt-get install tesseract-ocr`). OCR is optional at runtime: if the executable is missing, the endpoint returns HTTP 503 with an actionable message. Grouped OCR line boxes can be passed to `/image/replace-text` for local-background inpainting and text overlay; the original word-level boxes remain available for finer edits. The replacement font and effects are newly rendered and do not preserve the original typography exactly. The frontend exposes editable text fields and downloads the edited full-resolution PNG. Logos, semantic object masks, automatic template decomposition, and arbitrary object replacement are not implemented.
 
 
 ## Approximate foreground extraction
