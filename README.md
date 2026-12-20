@@ -519,3 +519,17 @@ python prepare_release.py --version 0.1.0 --allow-incomplete
 Successful packaging creates `release/unified-autoencoder-0.1.0.zip`, `RELEASE_MANIFEST.json` (SHA-256 and byte size for each included artifact), `RELEASE_CHECKLIST.md`, and `RELEASE_READINESS.json`. The archive includes evaluation evidence, model card, metadata, and final VAE checkpoints. It does not include training data.
 
 A passing file check is not scientific or legal approval. Manually review the model card, source revision, checkpoint-to-report correspondence, dependency versions, dataset/artifact redistribution permissions, license, and archive contents before publishing. This script does not train, evaluate, or publish a GitHub Release.
+
+
+## Arbitrary uploaded RGB images
+
+The Fashion-MNIST model above is a grayscale clothing-image research model; it is not suitable for editing arbitrary user images. A separate RGB experiment and source-preserving image editor are being developed on the `feature/rgb-image-to-image-variations` branch.
+
+The image editor adds:
+- `POST /image/analyze`: accepts PNG, JPEG, WEBP, or BMP uploads and returns original dimensions plus a dominant RGB colour palette.
+- `POST /image/edit?preset=natural|vivid|warm|cool|bright|crisp`: returns a full-colour PNG with the original dimensions and composition retained.
+- Browser upload, preview, palette extraction, preset selection, and edited-image download controls.
+
+These are deterministic image adjustments, not generative AI editing. They preserve existing text and logos by not rebuilding the image, but cannot replace words, move individual objects, or reconstruct hidden content. OCR, editable layer extraction, object-aware inpainting, and high-resolution generative editing remain future work.
+
+The experimental RGB VAE is trained separately on CIFAR-10 at 32×32 RGB. It can demonstrate learned colour-image samples and latent variations, but its low resolution and training domain do not make it a general-purpose editor for every uploaded image. It must not be presented as such or replace the production Fashion-MNIST model until its quality and compatibility are independently validated.
