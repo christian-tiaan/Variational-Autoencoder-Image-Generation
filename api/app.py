@@ -405,7 +405,7 @@ async def denoise(file: UploadFile = File(...), output_size: int = 28):
 try:
     from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region, export_color_layers
 except ImportError:
-    from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region
+    from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region, export_color_layers
 
 
 async def _read_rgb_upload(file: UploadFile) -> Image.Image:
