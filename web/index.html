@@ -36,7 +36,9 @@ button{background:var(--accent);color:#1b160c;border:0;border-radius:10px;paddin
 <div class="actions"><button id="applyTextEdits" disabled>Apply text edits to image</button></div>
 <canvas id="textEditCanvas" class="preview" hidden></canvas>
 <a id="textEditDownload" class="download" download="synvoraith-text-edited.png" hidden>Download text-edited image</a>
-<div id="segmentResult" class="muted" aria-live="polite"></div>\n<img id="segmentPreview" class="preview" alt="Approximate transparent foreground cutout" hidden>\n<a id="segmentDownload" class="download" download="synvoraith-foreground-cutout.png" hidden>Download transparent foreground PNG</a>
+<div id="segmentResult" class="muted" aria-live="polite"></div>
+<img id="segmentPreview" class="preview" alt="Approximate transparent foreground cutout" hidden>
+<a id="segmentDownload" class="download" download="synvoraith-foreground-cutout.png" hidden>Download transparent foreground PNG</a>
 <p class="muted">Text replacement uses OpenCV inpainting to estimate the background inside detected text boxes, then draws your replacement text. Original font styling, complex textures, shadows, and effects may not be preserved; review the result before use.</p>
 <img id="editedPreview" class="preview" alt="Edited RGB image" hidden>
 <a id="editedDownload" class="download" download="synvoraith-edited-image.png" hidden>Download edited image</a>
