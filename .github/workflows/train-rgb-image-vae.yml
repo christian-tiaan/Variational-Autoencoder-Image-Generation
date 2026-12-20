@@ -1,13 +1,6 @@
 name: Train RGB image variation VAE
 on:
   workflow_dispatch:
-  push:
-    branches: [feature/rgb-image-to-image-variations]
-    paths:
-      - "rgb_image_vae.py"
-      - "train_rgb_image_vae.py"
-      - ".github/workflows/train-rgb-image-vae.yml"
-      - "tests/test_rgb_image_vae.py"
   pull_request:
     branches: [main]
     paths:
