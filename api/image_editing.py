@@ -142,3 +142,68 @@ def extract_foreground(image: Image.Image, iterations: int = 5) -> Image.Image:
         alpha = cv2.resize(alpha, (width, height), interpolation=cv2.INTER_CUBIC)
     rgba = np.dstack((np.asarray(rgb, dtype=np.uint8), alpha.clip(0, 255).astype(np.uint8)))
     return Image.fromarray(rgba, mode="RGBA")
+
+
+def replace_text_regions(image: Image.Image, edits: list[dict]) -> Image.Image:
+    """Inpaint selected OCR boxes, then draw replacement text on the restored image.
+
+    This is a practical baseline: OpenCV reconstructs local background texture,
+    while replacement typography is newly rendered and will not exactly preserve
+    the source font, kerning, or effects.
+    """
+    try:
+        import cv2
+        import numpy as np
+    except ImportError as exc:
+        raise RuntimeError("Text replacement requires opencv-python-headless.") from exc
+    if not isinstance(edits, list) or not edits or len(edits) > 100:
+        raise ValueError("Provide between 1 and 100 text-region edits.")
+    rgb = image.convert("RGB")
+    width, height = rgb.size
+    source = np.asarray(rgb, dtype=np.uint8)
+    mask = np.zeros((height, width), dtype=np.uint8)
+    normalized = []
+    for index, edit in enumerate(edits):
+        if not isinstance(edit, dict):
+            raise ValueError(f"Edit {index + 1} must be an object.")
+        try:
+            x, y = int(edit["x"]), int(edit["y"])
+            box_width, box_height = int(edit["width"]), int(edit["height"])
+            replacement = str(edit["text"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Edit {index + 1} needs x, y, width, height, and text.") from exc
+        if len(replacement) > 500:
+            raise ValueError(f"Replacement text {index + 1} must be 500 characters or fewer.")
+        if box_width < 1 or box_height < 1 or x < 0 or y < 0 or x + box_width > width or y + box_height > height:
+            raise ValueError(f"Edit {index + 1} is outside the image bounds.")
+        pad = max(2, round(min(box_width, box_height) * 0.16))
+        left, top = max(0, x - pad), max(0, y - pad)
+        right, bottom = min(width, x + box_width + pad), min(height, y + box_height + pad)
+        cv2.rectangle(mask, (left, top), (right - 1, bottom - 1), 255, thickness=-1)
+        normalized.append((x, y, box_width, box_height, replacement))
+    # A small dilation removes anti-aliased glyph remnants around OCR boxes.
+    mask = cv2.dilate(mask, np.ones((3, 3), dtype=np.uint8), iterations=1)
+    restored = cv2.inpaint(cv2.cvtColor(source, cv2.COLOR_RGB2BGR), mask, 3, cv2.INPAINT_TELEA)
+    result = Image.fromarray(cv2.cvtColor(restored, cv2.COLOR_BGR2RGB))
+    from PIL import ImageDraw, ImageFont
+    draw = ImageDraw.Draw(result)
+    try:
+        font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+        if not __import__("os").path.exists(font_path):
+            font_path = None
+    except Exception:
+        font_path = None
+    for x, y, box_width, box_height, replacement in normalized:
+        if not replacement:
+            continue
+        font_size = max(8, round(box_height * 0.82))
+        font = ImageFont.truetype(font_path, font_size) if font_path else ImageFont.load_default()
+        # Pick a contrasting neutral ink from the original pixels around the box.
+        x0, y0 = max(0, x - 3), max(0, y - 3)
+        x1, y1 = min(width, x + box_width + 3), min(height, y + box_height + 3)
+        patch = source[y0:y1, x0:x1]
+        luminance = float(np.mean(patch @ np.array([0.2126, 0.7152, 0.0722])))
+        ink = (20, 20, 20) if luminance > 145 else (245, 245, 245)
+        draw.text((x, y), replacement, fill=ink, font=font, anchor="lt",
+                  stroke_width=0)
+    return result
