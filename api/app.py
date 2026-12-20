@@ -403,7 +403,7 @@ async def denoise(file: UploadFile = File(...), output_size: int = 28):
 
 # Source-preserving RGB image tools for arbitrary uploaded images.
 try:
-    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions
+    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color
 except ImportError:
     from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions
 
@@ -506,3 +506,31 @@ async def edit_uploaded_image(file: UploadFile = File(...), preset: str = "natur
     return StreamingResponse(output, media_type="image/png",
                              headers={"Cache-Control": "no-store",
                                       "X-Synvoraith-Edit-Preset": preset})
+
+
+@app.post("/image/replace-color")
+async def replace_uploaded_image_color(
+    file: UploadFile = File(...),
+    source_hex: str = Form(...),
+    target_hex: str = Form(...),
+    tolerance: int = Form(24),
+):
+    """Replace a selected palette colour with another colour in the uploaded image."""
+    image = await _read_rgb_upload(file)
+    try:
+        edited, changed_pixels = replace_image_color(image, source_hex, target_hex, tolerance)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO(encode_png(edited))
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Synvoraith-Color-Edit": "palette-replacement",
+            "X-Synvoraith-Changed-Pixels": str(changed_pixels),
+        },
+    )
