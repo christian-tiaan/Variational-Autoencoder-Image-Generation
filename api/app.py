@@ -402,9 +402,9 @@ async def denoise(file: UploadFile = File(...), output_size: int = 28):
 
 # Source-preserving RGB image tools for arbitrary uploaded images.
 try:
-    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions
+    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground
 except ImportError:
-    from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions
+    from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground
 
 
 async def _read_rgb_upload(file: UploadFile) -> Image.Image:
@@ -436,6 +436,24 @@ async def analyze_uploaded_image(file: UploadFile = File(...)):
     """Inspect any uploaded image and return its dimensions and dominant RGB palette."""
     image = await _read_rgb_upload(file)
     return extract_image_metadata(image)
+
+
+@app.post("/image/segment")
+async def segment_uploaded_image(file: UploadFile = File(...)):
+    """Return an approximate transparent foreground cutout using GrabCut."""
+    image = await _read_rgb_upload(file)
+    try:
+        cutout = extract_foreground(image)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO()
+    cutout.save(output, format="PNG", optimize=True)
+    output.seek(0)
+    return StreamingResponse(output, media_type="image/png",
+                             headers={"Cache-Control": "no-store",
+                                      "X-Synvoraith-Segmentation": "grabcut-approximate"})
 
 
 @app.post("/image/extract-text")
