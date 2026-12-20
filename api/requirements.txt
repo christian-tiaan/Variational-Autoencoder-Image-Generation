@@ -6,4 +6,4 @@ numpy>=1.26,<3
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.5.1+cpu
 pytesseract>=0.3.13,<1
-opencv-python-headless>=4.10,<5\n
+opencv-python-headless>=4.10,<5
