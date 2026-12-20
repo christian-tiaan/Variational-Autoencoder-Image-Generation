@@ -34,9 +34,7 @@ jobs:
       - name: Download CIFAR-10 with retry
         run: |
           mkdir -p data
-          curl --fail --location --retry 6 --retry-all-errors --retry-delay 5 --connect-timeout 30 --max-time 900 \\
-            https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz \\
-            --output data/cifar-10-python.tar.gz
+          curl --fail --location --retry 6 --retry-all-errors --retry-delay 5 --connect-timeout 30 --max-time 900 --output data/cifar-10-python.tar.gz https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz
       - run: python train_rgb_image_vae.py --epochs 30 --batch-size 128 --latent-dim 128 --cpu
       - uses: actions/upload-artifact@v4
         with:
