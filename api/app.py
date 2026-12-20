@@ -398,3 +398,55 @@ async def denoise(file: UploadFile = File(...), output_size: int = 28):
     denoised_image.save(output, format="PNG")
     output.seek(0)
     return StreamingResponse(output, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+# Source-preserving RGB image tools for arbitrary uploaded images.
+try:
+    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata
+except ImportError:
+    from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata
+
+
+async def _read_rgb_upload(file: UploadFile) -> Image.Image:
+    expected_format = MIME_FORMATS.get(file.content_type or "")
+    if expected_format is None:
+        raise HTTPException(status_code=415, detail="Upload a PNG, JPEG, WEBP, or BMP image.")
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Image must be 5 MB or smaller.")
+    if not raw:
+        raise HTTPException(status_code=400, detail="The uploaded image is empty.")
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            width, height = source.size
+            if width < 1 or height < 1 or width * height > MAX_IMAGE_PIXELS:
+                raise HTTPException(status_code=413, detail="Image dimensions must not exceed 20 megapixels.")
+            if source.format != expected_format:
+                raise HTTPException(status_code=415, detail="The file content does not match its declared image type.")
+            source.load()
+            return source.convert("RGB")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.") from exc
+
+
+@app.post("/image/analyze")
+async def analyze_uploaded_image(file: UploadFile = File(...)):
+    """Inspect any uploaded image and return its dimensions and dominant RGB palette."""
+    image = await _read_rgb_upload(file)
+    return extract_image_metadata(image)
+
+
+@app.post("/image/edit")
+async def edit_uploaded_image(file: UploadFile = File(...), preset: str = "natural"):
+    """Apply a source-preserving color/style adjustment to an arbitrary uploaded image."""
+    if preset not in PRESETS:
+        raise HTTPException(status_code=400, detail=f"preset must be one of: {', '.join(PRESETS)}")
+    image = await _read_rgb_upload(file)
+    edited = apply_preset(image, preset)
+    output = io.BytesIO(encode_png(edited))
+    output.seek(0)
+    return StreamingResponse(output, media_type="image/png",
+                             headers={"Cache-Control": "no-store",
+                                      "X-Synvoraith-Edit-Preset": preset})
