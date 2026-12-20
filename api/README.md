@@ -34,3 +34,11 @@ Create a Python web service with root directory `api`, build command `pip instal
 - `POST /image/edit` applies a source-preserving colour preset.
 
 Install the Python OCR wrapper with the API requirements and install the Tesseract system executable separately (for Debian/Ubuntu: `apt-get install tesseract-ocr`). OCR is optional at runtime: if the executable is missing, the endpoint returns HTTP 503 with an actionable message. OCR text regions are extraction metadata, not yet editable canvas layers; logos, object masks, background removal, and inpainting are not implemented by these endpoints.
+
+
+## Approximate foreground extraction
+
+- `POST /image/segment` returns a transparent RGBA PNG cutout using OpenCV GrabCut.
+- The current algorithm initializes GrabCut with an inset rectangle. It is most suitable for a single centered subject with clear separation from the image edges.
+- This is classical computer-vision foreground estimation, not a semantic segmentation model. It may retain background areas or remove parts of a subject; inspect the cutout before reuse.
+- The endpoint works on CPU and downsizes its working copy to at most 1200 px on the longest edge before restoring the mask to source dimensions.
