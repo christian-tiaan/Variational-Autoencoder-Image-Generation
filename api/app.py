@@ -403,7 +403,7 @@ async def denoise(file: UploadFile = File(...), output_size: int = 28):
 
 # Source-preserving RGB image tools for arbitrary uploaded images.
 try:
-    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region
+    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region, export_color_layers
 except ImportError:
     from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region
 
@@ -563,5 +563,29 @@ async def remove_uploaded_image_region(
             "Cache-Control": "no-store",
             "X-Synvoraith-Region-Edit": "manual-inpaint",
             "X-Synvoraith-Changed-Pixels": str(changed_pixels),
+        },
+    )
+
+
+
+@app.post("/image/extract-layers")
+async def extract_uploaded_image_layers(file: UploadFile = File(...), clusters: int = Form(8)):
+    """Export approximate connected colour regions as transparent PNG layers in a ZIP."""
+    image = await _read_rgb_upload(file)
+    try:
+        archive = export_color_layers(image, clusters=clusters)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO(archive)
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="application/zip",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": 'attachment; filename="image-layers.zip"',
+            "X-Synvoraith-Layer-Method": "lab-kmeans-connected-components",
         },
     )
