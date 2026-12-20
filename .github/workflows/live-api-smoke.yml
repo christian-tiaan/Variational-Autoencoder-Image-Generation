@@ -14,19 +14,19 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Wait for the free API to wake up
         env:
           API_URL: https://synvoraith-unified-autoencoder-api.onrender.com
         run: |
-          for attempt in $(seq 1 30); do
-            if curl --silent --show-error --fail "$API_URL/health" >/tmp/health.json; then
+          for attempt in $(seq 1 40); do
+            if curl --silent --show-error --fail --connect-timeout 10 --max-time 15 "$API_URL/health" >/tmp/health.json; then
               cat /tmp/health.json
               exit 0
             fi
-            echo "API not ready yet (attempt $attempt/30)"
-            sleep 10
+            echo "API not ready yet (attempt $attempt/40)"
+            sleep 5
           done
           echo "API did not become healthy"
           exit 1
