@@ -236,8 +236,16 @@ def replace_text_regions(image: Image.Image, edits: list[dict]) -> Image.Image:
     for x, y, box_width, box_height, replacement in normalized:
         if not replacement:
             continue
-        font_size = max(8, round(box_height * 0.82))
+        font_size = max(6, round(box_height * 0.82))
         font = ImageFont.truetype(font_path, font_size) if font_path else ImageFont.load_default()
+        # Shrink replacement typography to fit the detected source box instead of
+        # allowing a long replacement to spill into neighbouring design elements.
+        while font_size > 6:
+            bounds = draw.textbbox((0, 0), replacement, font=font)
+            if bounds[2] - bounds[0] <= box_width and bounds[3] - bounds[1] <= box_height:
+                break
+            font_size -= 1
+            font = ImageFont.truetype(font_path, font_size) if font_path else ImageFont.load_default()
         # Pick a contrasting neutral ink from the original pixels around the box.
         x0, y0 = max(0, x - 3), max(0, y - 3)
         x1, y1 = min(width, x + box_width + 3), min(height, y + box_height + 3)
