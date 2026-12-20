@@ -119,3 +119,40 @@ def test_foreground_segmentation_rejects_small_input_directly():
     import pytest
     with pytest.raises(ValueError, match="at least 12"):
         extract_foreground(Image.new("RGB", (8, 8), "red"))
+
+
+def test_replace_text_endpoint_inpaints_and_returns_full_resolution_png():
+    from PIL import ImageDraw
+    source = Image.new("RGB", (160, 80), (235, 230, 220))
+    draw = ImageDraw.Draw(source)
+    draw.text((30, 25), "OLD", fill=(10, 10, 10))
+    data = BytesIO()
+    source.save(data, format="PNG")
+    response = client.post(
+        "/image/replace-text",
+        files={"file": ("source.png", data.getvalue(), "image/png")},
+        data={"edits": '[{"x": 28, "y": 22, "width": 35, "height": 18, "text": "NEW"}]'},
+    )
+    assert response.status_code == 200
+    result = Image.open(BytesIO(response.content))
+    assert result.mode == "RGB"
+    assert result.size == source.size
+    assert response.headers["x-synvoraith-text-edit"] == "inpainted-overlay"
+
+
+def test_replace_text_endpoint_rejects_invalid_json():
+    response = client.post(
+        "/image/replace-text",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={"edits": "not-json"},
+    )
+    assert response.status_code == 400
+
+
+def test_replace_text_endpoint_rejects_out_of_bounds_region():
+    response = client.post(
+        "/image/replace-text",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={"edits": '[{"x": 40, "y": 20, "width": 30, "height": 20, "text": "OUT"}]'},
+    )
+    assert response.status_code == 400
