@@ -1,0 +1,33 @@
+name: Train RGB image variation VAE
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/rgb-image-to-image-variations]
+    paths:
+      - "rgb_image_vae.py"
+      - "train_rgb_image_vae.py"
+      - ".github/workflows/train-rgb-image-vae.yml"
+      - "tests/test_rgb_image_vae.py"
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install numpy pillow pytest
+      - run: python -m pytest -q tests/test_rgb_image_vae.py
+      - run: python train_rgb_image_vae.py --epochs 30 --batch-size 128 --latent-dim 128 --cpu
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rgb-image-vae-full-color-results
+          path: experiments/rgb_vae/
+          if-no-files-found: error
+          retention-days: 30
