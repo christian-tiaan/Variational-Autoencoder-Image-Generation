@@ -26,3 +26,11 @@ The model uses CPU inference. The checkpoint is approximately 771 KB. A free 512
 ## Render
 
 Create a Python web service with root directory `api`, build command `pip install -r requirements.txt`, start command `uvicorn app:app --host 0.0.0.0 --port $PORT`, health check path `/health`. Set `CORS_ORIGINS` to the exact frontend origin when changing domains.
+
+## RGB upload analysis and OCR
+
+- `POST /image/analyze` returns source dimensions and dominant RGB colours.
+- `POST /image/extract-text` uses Tesseract OCR to return recognized text and pixel bounding boxes (`x`, `y`, `width`, `height`) for each text region.
+- `POST /image/edit` applies a source-preserving colour preset.
+
+Install the Python OCR wrapper with the API requirements and install the Tesseract system executable separately (for Debian/Ubuntu: `apt-get install tesseract-ocr`). OCR is optional at runtime: if the executable is missing, the endpoint returns HTTP 503 with an actionable message. OCR text regions are extraction metadata, not yet editable canvas layers; logos, object masks, background removal, and inpainting are not implemented by these endpoints.
