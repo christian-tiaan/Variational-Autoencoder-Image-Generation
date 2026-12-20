@@ -65,3 +65,37 @@ def encode_png(image: Image.Image) -> bytes:
     output = BytesIO()
     image.save(output, format="PNG", optimize=True)
     return output.getvalue()
+
+
+def extract_text_regions(image: Image.Image, min_confidence: float = 35.0) -> dict:
+    """Extract OCR text and pixel bounding boxes using the free Tesseract engine."""
+    try:
+        import pytesseract
+        from pytesseract import Output
+        data = pytesseract.image_to_data(
+            image.convert("RGB"), output_type=Output.DICT, config="--psm 11"
+        )
+    except ImportError as exc:
+        raise RuntimeError("OCR dependency is unavailable; install pytesseract and Tesseract OCR.") from exc
+    except Exception as exc:
+        raise RuntimeError(
+            "Tesseract OCR is not installed or could not process this image. "
+            "Install the Tesseract system package and retry."
+        ) from exc
+    regions = []
+    for index, raw_text in enumerate(data.get("text", [])):
+        value = str(raw_text).strip()
+        try:
+            confidence = float(data["conf"][index])
+        except (KeyError, TypeError, ValueError):
+            confidence = -1.0
+        if not value or confidence < min_confidence:
+            continue
+        x, y = int(data["left"][index]), int(data["top"][index])
+        width, height = int(data["width"][index]), int(data["height"][index])
+        if width <= 0 or height <= 0:
+            continue
+        regions.append({"text": value, "confidence": round(confidence, 1),
+                        "x": x, "y": y, "width": width, "height": height})
+    return {"width": image.width, "height": image.height, "engine": "tesseract",
+            "regions": regions, "text": " ".join(item["text"] for item in regions)}
