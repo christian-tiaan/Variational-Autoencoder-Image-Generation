@@ -44,16 +44,16 @@ jobs:
       - name: Train sharpness-aware Fashion-MNIST VAE
         run: |
           python sharpness_aware_experiment.py \
-            --epochs 8 \
+            --epochs 25 \
             --batch-size 128 \
             --latent-dim 32 \
             --learning-rate 0.0005 \
             --noise-sigma 0.20 \
-            --beta 0.08 \
-            --edge-weight 0.35 \
-            --l1-weight 0.5 \
-            --kl-warmup-epochs 4 \
-            --patience 3 \
+            --beta 0.015 \
+            --edge-weight 0.65 \
+            --l1-weight 0.75 \
+            --kl-warmup-epochs 8 \
+            --patience 6 \
             --cpu
 
       - name: Upload experimental checkpoint and image previews
