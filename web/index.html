@@ -79,7 +79,7 @@ function redrawRegionSelection(currentPoint=null){
 }
 function loadRegionSelection(file){
  const image=new Image(),url=URL.createObjectURL(file);
- image.onload=()=>{regionBaseImage=image;const scale=Math.min(1,1200/image.naturalWidth,800/image.naturalHeight);regionSelectionCanvas.width=Math.max(1,Math.round(image.naturalWidth*scale));regionSelectionCanvas.height=Math.max(1,Math.round(image.naturalHeight*scale));regionSelectionCanvas.hidden=false;regionDragStart=null;selectedRegion=null;removeSelectedRegion.disabled=true;redrawRegionSelection();regionSelectionMsg.textContent='Drag on the image to mark a rectangular area.';URL.revokeObjectURL(url);};
+ image.onload=()=>{regionBaseImage=image;const scale=Math.min(1,1200/image.naturalWidth,800/image.naturalHeight);regionSelectionCanvas.width=Math.max(1,Math.round(image.naturalWidth*scale));regionSelectionCanvas.height=Math.max(1,Math.round(image.naturalHeight*scale));regionSelectionCanvas.hidden=false;regionDragStart=null;selectedRegion=null;removeSelectedRegion.disabled=true;segmentSelectedButton.disabled=true;redrawRegionSelection();regionSelectionMsg.textContent='Drag on the image to mark a rectangular area.';URL.revokeObjectURL(url);};
  image.onerror=()=>{URL.revokeObjectURL(url);regionSelectionCanvas.hidden=true;regionSelectionMsg.textContent='Could not prepare the selection preview.';};
  image.src=url;
 }
