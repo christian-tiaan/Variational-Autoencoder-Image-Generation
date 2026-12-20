@@ -20,7 +20,7 @@ permissions:
 
 # Keep only the newest training run for this PR/branch; avoid duplicate CPU jobs.
 concurrency:
-  group: rgb-vae-training-${{ github.event.pull_request.number || github.ref }}
+  group: rgb-vae-training-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
   train:
