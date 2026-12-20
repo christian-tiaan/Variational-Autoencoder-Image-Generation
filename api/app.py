@@ -5,12 +5,13 @@ The service downloads and verifies the published Fashion-MNIST checkpoint, loads
 from __future__ import annotations
 
 import io
+import json
 import os
 import sys
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from PIL import Image
@@ -402,7 +403,7 @@ async def denoise(file: UploadFile = File(...), output_size: int = 28):
 
 # Source-preserving RGB image tools for arbitrary uploaded images.
 try:
-    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground
+    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions
 except ImportError:
     from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground
 
@@ -464,6 +465,31 @@ async def extract_uploaded_image_text(file: UploadFile = File(...)):
         return extract_text_regions(image)
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/image/replace-text")
+async def replace_uploaded_image_text(
+    file: UploadFile = File(...),
+    edits: str = Form(...),
+):
+    """Inpaint OCR boxes and render user-supplied replacement text into a PNG."""
+    image = await _read_rgb_upload(file)
+    try:
+        payload = json.loads(edits)
+        edited = replace_text_regions(image, payload)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="edits must be valid JSON.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO(encode_png(edited))
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="image/png",
+        headers={"Cache-Control": "no-store", "X-Synvoraith-Text-Edit": "inpainted-overlay"},
+    )
 
 
 @app.post("/image/edit")
