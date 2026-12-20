@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [feature/rgb-image-to-image-variations]
+  pull_request:
+    branches: [main]
     paths:
       - "rgb_image_vae.py"
       - "train_rgb_image_vae.py"
