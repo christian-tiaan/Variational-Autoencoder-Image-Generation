@@ -282,3 +282,43 @@ def test_manual_region_removal_rejects_out_of_bounds_selection():
     )
     assert response.status_code == 400
     assert "within the image boundaries" in response.json()["detail"]
+
+
+
+def test_extract_layers_exports_transparent_regions_and_manifest():
+    import json
+    import zipfile
+    source = Image.new("RGB", (80, 60), (245, 245, 245))
+    from PIL import ImageDraw
+    draw = ImageDraw.Draw(source)
+    draw.rectangle((8, 8, 34, 48), fill=(220, 30, 30))
+    draw.rectangle((46, 10, 72, 50), fill=(20, 40, 220))
+    data = BytesIO()
+    source.save(data, format="PNG")
+    response = client.post(
+        "/image/extract-layers",
+        files={"file": ("source.png", data.getvalue(), "image/png")},
+        data={"clusters": "3"},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/zip")
+    with zipfile.ZipFile(BytesIO(response.content)) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        layer_files = [name for name in archive.namelist() if name.endswith(".png")]
+        assert len(layer_files) >= 2
+        assert manifest["semantic_recognition"] is False
+        assert manifest["width"] == 80
+        for name in layer_files:
+            layer = Image.open(BytesIO(archive.read(name)))
+            assert layer.mode == "RGBA"
+            assert layer.width > 0 and layer.height > 0
+            assert layer.getchannel("A").getbbox() is not None
+
+
+def test_extract_layers_rejects_invalid_cluster_count():
+    response = client.post(
+        "/image/extract-layers",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={"clusters": "1"},
+    )
+    assert response.status_code == 400
