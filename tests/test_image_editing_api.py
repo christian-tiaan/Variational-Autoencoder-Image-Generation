@@ -69,3 +69,30 @@ def test_extract_text_reports_missing_ocr_engine(monkeypatch):
     )
     assert response.status_code == 503
     assert "Tesseract OCR is not installed" in response.json()["detail"]
+
+
+def test_foreground_segmentation_endpoint_returns_transparent_png(monkeypatch):
+    from api import app as api_module
+    def fake_cutout(image):
+        return image.convert("RGBA")
+    monkeypatch.setattr(api_module, "extract_foreground", fake_cutout)
+    response = client.post(
+        "/image/segment",
+        files={"file": ("source.png", make_png(), "image/png")},
+    )
+    assert response.status_code == 200
+    result = Image.open(BytesIO(response.content))
+    assert result.mode == "RGBA"
+    assert result.size == (47, 31)
+
+
+def test_foreground_segmentation_rejects_tiny_image(monkeypatch):
+    from api import app as api_module
+    def invalid(image):
+        raise ValueError("Image must be at least 12 × 12 pixels for foreground segmentation.")
+    monkeypatch.setattr(api_module, "extract_foreground", invalid)
+    response = client.post(
+        "/image/segment",
+        files={"file": ("source.png", make_png(), "image/png")},
+    )
+    assert response.status_code == 400
