@@ -265,3 +265,36 @@ def replace_image_color(
     result = pixels.copy()
     result[mask] = np.asarray(target, dtype=np.int16)
     return Image.fromarray(result.astype("uint8"), mode="RGB"), int(mask.sum())
+
+
+
+def remove_image_region(
+    image: Image.Image,
+    x: int,
+    y: int,
+    width: int,
+    height: int,
+    inpaint_radius: int = 5,
+) -> tuple[Image.Image, int]:
+    """Inpaint a user-selected rectangular area; selection is manual, not semantic."""
+    try:
+        import cv2
+        import numpy as np
+    except ImportError as exc:
+        raise RuntimeError("Region removal requires opencv-python-headless and numpy.") from exc
+
+    values = (x, y, width, height, inpaint_radius)
+    if any(isinstance(value, bool) or not isinstance(value, int) for value in values):
+        raise ValueError("Region coordinates, dimensions, and radius must be whole numbers.")
+    if width < 1 or height < 1:
+        raise ValueError("Selected region must have a positive width and height.")
+    if x < 0 or y < 0 or x + width > image.width or y + height > image.height:
+        raise ValueError("Selected region must stay within the image boundaries.")
+    if not 1 <= inpaint_radius <= 25:
+        raise ValueError("Inpaint radius must be between 1 and 25 pixels.")
+
+    pixels = np.asarray(image.convert("RGB"), dtype=np.uint8)
+    mask = np.zeros((image.height, image.width), dtype=np.uint8)
+    mask[y:y + height, x:x + width] = 255
+    restored = cv2.inpaint(pixels, mask, float(inpaint_radius), cv2.INPAINT_TELEA)
+    return Image.fromarray(restored, mode="RGB"), width * height
