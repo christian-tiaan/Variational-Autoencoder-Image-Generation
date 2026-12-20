@@ -322,3 +322,33 @@ def test_extract_layers_rejects_invalid_cluster_count():
         data={"clusters": "1"},
     )
     assert response.status_code == 400
+
+
+
+def test_user_guided_foreground_cutout_uses_selected_rectangle():
+    source = Image.new("RGB", (160, 120), (25, 45, 70))
+    from PIL import ImageDraw
+    ImageDraw.Draw(source).rounded_rectangle((48, 22, 112, 98), radius=8, fill=(230, 90, 35))
+    data = BytesIO()
+    source.save(data, format="PNG")
+    response = client.post(
+        "/image/segment-selected",
+        files={"file": ("source.png", data.getvalue(), "image/png")},
+        data={"x": "40", "y": "15", "width": "80", "height": "90"},
+    )
+    assert response.status_code == 200
+    cutout = Image.open(BytesIO(response.content))
+    assert cutout.mode == "RGBA"
+    assert cutout.size == source.size
+    assert cutout.getchannel("A").getpixel((80, 60)) > 200
+    assert response.headers["x-synvoraith-segmentation"] == "grabcut-user-rectangle"
+
+
+def test_user_guided_foreground_cutout_rejects_invalid_rectangle():
+    response = client.post(
+        "/image/segment-selected",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={"x": "60", "y": "30", "width": "20", "height": "20"},
+    )
+    assert response.status_code == 400
+    assert "stay within the image" in response.json()["detail"]
