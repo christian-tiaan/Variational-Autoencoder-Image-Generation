@@ -589,3 +589,32 @@ async def extract_uploaded_image_layers(file: UploadFile = File(...), clusters: 
             "X-Synvoraith-Layer-Method": "lab-kmeans-connected-components",
         },
     )
+
+
+
+@app.post("/image/segment-selected")
+async def segment_selected_image_subject(
+    file: UploadFile = File(...),
+    x: int = Form(...),
+    y: int = Form(...),
+    width: int = Form(...),
+    height: int = Form(...),
+):
+    """Use a user-selected rectangle to guide a transparent foreground cutout."""
+    image = await _read_rgb_upload(file)
+    try:
+        cutout = extract_foreground(image, rect=(x, y, width, height))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO(encode_png(cutout))
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Synvoraith-Segmentation": "grabcut-user-rectangle",
+        },
+    )
