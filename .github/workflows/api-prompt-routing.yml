@@ -2,7 +2,7 @@ name: API prompt routing and HTTP contract tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/rgb-image-to-image-variations]
     paths:
       - "api/app.py"
       - "api/prompt_categories.py"
