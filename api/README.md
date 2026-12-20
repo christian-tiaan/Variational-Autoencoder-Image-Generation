@@ -31,9 +31,10 @@ Create a Python web service with root directory `api`, build command `pip instal
 
 - `POST /image/analyze` returns source dimensions and dominant RGB colours.
 - `POST /image/extract-text` uses Tesseract OCR to return recognized text and pixel bounding boxes (`x`, `y`, `width`, `height`) for each text region.
+- `POST /image/replace-text` accepts multipart `file` plus an `edits` JSON form field (`[{x,y,width,height,text}]`), inpaints the selected OCR boxes with OpenCV, and renders replacement text into a full-resolution PNG.
 - `POST /image/edit` applies a source-preserving colour preset.
 
-Install the Python OCR wrapper with the API requirements and install the Tesseract system executable separately (for Debian/Ubuntu: `apt-get install tesseract-ocr`). OCR is optional at runtime: if the executable is missing, the endpoint returns HTTP 503 with an actionable message. OCR text regions are extraction metadata, not yet editable canvas layers; logos, object masks, background removal, and inpainting are not implemented by these endpoints.
+Install the Python OCR wrapper with the API requirements and install the Tesseract system executable separately (for Debian/Ubuntu: `apt-get install tesseract-ocr`). OCR is optional at runtime: if the executable is missing, the endpoint returns HTTP 503 with an actionable message. OCR regions can be passed to `/image/replace-text` for local-background inpainting and text overlay. The replacement font and effects are newly rendered and do not preserve the original typography exactly. The frontend exposes editable text fields and downloads the edited full-resolution PNG. Logos, semantic object masks, automatic template decomposition, and arbitrary object replacement are not implemented.
 
 
 ## Approximate foreground extraction
@@ -42,3 +43,8 @@ Install the Python OCR wrapper with the API requirements and install the Tessera
 - The current algorithm initializes GrabCut with an inset rectangle. It is most suitable for a single centered subject with clear separation from the image edges.
 - This is classical computer-vision foreground estimation, not a semantic segmentation model. It may retain background areas or remove parts of a subject; inspect the cutout before reuse.
 - The endpoint works on CPU and downsizes its working copy to at most 1200 px on the longest edge before restoring the mask to source dimensions.
+
+
+## Runtime requirements for image editing
+
+The API requirements include `opencv-python-headless` for GrabCut foreground estimation and text-background inpainting. The provided repository `Dockerfile` installs the Tesseract executable and English language data; use the Docker runtime for OCR on Render. A native Python runtime that lacks the Tesseract system executable will return HTTP 503 from `/image/extract-text`.
