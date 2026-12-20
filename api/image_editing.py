@@ -31,7 +31,7 @@ def apply_preset(image: Image.Image, preset: str) -> Image.Image:
         r, g, b = result.split()
         result = Image.merge("RGB", (r.point(lambda x: int(x * 0.94)),
                                      g.point(lambda x: min(255, int(x * 1.01))),
-                                     b.point(lambda x: min(255, int(x * 1.07 + 2))))
+                                     b.point(lambda x: min(255, int(x * 1.07 + 2)))))
     elif preset == "bright":
         result = ImageEnhance.Brightness(result).enhance(1.12)
         result = ImageEnhance.Contrast(result).enhance(1.03)
