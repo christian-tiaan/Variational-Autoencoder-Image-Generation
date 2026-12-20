@@ -36,6 +36,32 @@ def test_image_upload_applies_exif_orientation_before_returning_dimensions():
     assert (body["width"], body["height"]) == (31, 47)
 
 
+def test_ocr_extracts_both_word_boxes_and_grouped_editable_lines(monkeypatch):
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from api.image_editing import extract_text_regions
+
+    fake = ModuleType("pytesseract")
+    fake.Output = SimpleNamespace(DICT="dict")
+    fake.image_to_data = lambda *args, **kwargs: {
+        "text": ["SYN", "VORAITH", "AI"],
+        "conf": ["90", "92", "88"],
+        "left": [10, 40, 10], "top": [12, 12, 40],
+        "width": [25, 48, 18], "height": [10, 10, 9],
+        "block_num": [1, 1, 1], "par_num": [1, 1, 1],
+        "line_num": [1, 1, 2],
+    }
+    monkeypatch.setitem(sys.modules, "pytesseract", fake)
+    result = extract_text_regions(Image.new("RGB", (100, 70), "white"))
+    assert len(result["regions"]) == 3
+    assert len(result["lines"]) == 2
+    assert result["lines"][0] == {
+        "text": "SYN VORAITH", "confidence": 91.0,
+        "x": 10, "y": 12, "width": 78, "height": 10, "word_count": 2,
+    }
+    assert result["lines"][1]["text"] == "AI"
+
+
 def test_image_edit_preserves_rgb_and_source_dimensions():
     response = client.post("/image/edit?preset=vivid", files={"file": ("source.png", make_png(), "image/png")})
     assert response.status_code == 200
