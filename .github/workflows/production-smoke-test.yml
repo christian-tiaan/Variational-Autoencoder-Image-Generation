@@ -17,8 +17,23 @@ permissions:
 jobs:
   generate-image:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
+      - name: Wake the free API and verify health
+        env:
+          API_BASE_URL: https://synvoraith-unified-autoencoder-api.onrender.com
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 40); do
+            if curl --silent --show-error --fail --connect-timeout 10 --max-time 20 "${API_BASE_URL}/health"; then
+              echo "API health check passed on attempt ${attempt}."
+              exit 0
+            fi
+            echo "API is waking up (attempt ${attempt}/40)."
+            sleep 5
+          done
+          echo "API did not become healthy within the wake-up window."
+          exit 1
       - name: Request generated images at every supported export resolution
         env:
           API_BASE_URL: https://synvoraith-unified-autoencoder-api.onrender.com
@@ -27,7 +42,7 @@ jobs:
           for size in 28 112 224 448; do
             echo "Requesting ${size}x${size} export"
             curl --fail --show-error --silent \
-              --retry 3 --retry-all-errors --retry-delay 15 \
+              --retry 5 --retry-all-errors --retry-delay 10 \
               --connect-timeout 20 --max-time 300 \
               --output "generated-${size}.png" \
               --write-out "HTTP status: %{http_code}\nContent type: %{content_type}\n" \
