@@ -600,6 +600,41 @@ async def extract_uploaded_image_layers(file: UploadFile = File(...), clusters: 
 
 
 
+@app.post("/image/compose-layer")
+async def compose_uploaded_image_layer(
+    file: UploadFile = File(...),
+    layer_file: UploadFile = File(...),
+    x: int = Form(...),
+    y: int = Form(...),
+):
+    """Place a user-supplied transparent PNG layer on the original image canvas."""
+    image = await _read_rgb_upload(file)
+    if layer_file.content_type != "image/png":
+        raise HTTPException(status_code=415, detail="Upload the extracted layer as a transparent PNG.")
+    raw_layer = await layer_file.read(MAX_UPLOAD_BYTES + 1)
+    if not raw_layer or len(raw_layer) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Layer PNG must be non-empty and 5 MB or smaller.")
+    try:
+        with Image.open(io.BytesIO(raw_layer)) as source_layer:
+            if source_layer.format != "PNG":
+                raise HTTPException(status_code=415, detail="Layer file content must be a PNG.")
+            source_layer.load()
+            layer = source_layer.convert("RGBA")
+        composed = composite_transparent_layer(image, layer, x, y)
+    except HTTPException:
+        raise
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="The layer upload is not a valid PNG.") from exc
+    output = io.BytesIO(encode_png(composed))
+    output.seek(0)
+    return StreamingResponse(
+        output, media_type="image/png",
+        headers={"Cache-Control": "no-store", "X-Synvoraith-Layer-Composition": "rgba-alpha-composite"},
+    )
+
+
 @app.post("/image/segment-selected")
 async def segment_selected_image_subject(
     file: UploadFile = File(...),
