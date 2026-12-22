@@ -403,9 +403,9 @@ async def denoise(file: UploadFile = File(...), output_size: int = 28):
 
 # Source-preserving RGB image tools for arbitrary uploaded images.
 try:
-    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region, export_color_layers
+    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region, export_color_layers, composite_transparent_layer
 except ImportError:
-    from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region, export_color_layers
+    from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region, export_color_layers, composite_transparent_layer
 
 
 async def _read_rgb_upload(file: UploadFile) -> Image.Image:
