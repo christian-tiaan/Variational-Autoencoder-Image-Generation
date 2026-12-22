@@ -352,7 +352,7 @@ def test_user_guided_foreground_cutout_uses_selected_rectangle():
     assert cutout.mode == "RGBA"
     assert cutout.size == source.size
     assert cutout.getchannel("A").getpixel((80, 60)) > 200
-    assert response.headers["x-synvoraith-segmentation"] == "grabcut-user-rectangle"
+    assert response.headers["x-synvoraith-segmentation"] == "grabcut-user-guided"
 
 
 def test_user_guided_foreground_cutout_rejects_invalid_rectangle():
