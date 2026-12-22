@@ -541,3 +541,13 @@ The 30-epoch CPU training run completed successfully on CIFAR-10 using a 128-dim
 Visual inspection of the exported PNGs shows that generated samples and reconstructions remain soft and blurry at 32×32. This is a successful training execution, not evidence of production-quality image generation. The file `uploaded_image_variations_demo.png` currently uses a held-out CIFAR-10 validation example; it is **not** a test on a real user upload. Do not describe this model as a general arbitrary-image editor or claim that it can preserve and edit arbitrary user content.
 
 The RGB upload/editor endpoints are a separate computer-vision and deterministic image-editing feature, not a learned high-resolution generative editor. Automatic logo identification, editable layer/template decomposition, semantic object recognition, precise object replacement, and high-resolution generative editing remain unimplemented. Keep the experiment separate from the live Fashion-MNIST service until a suitable high-resolution model and end-to-end quality tests demonstrate the required results.
+
+## RGB upload editing API
+
+The experimental RGB image editor accepts PNG, JPEG, WEBP, and BMP uploads up to 5 MB and 20 megapixels. These source-preserving tools are separate from the Fashion-MNIST VAE and do not use the VAE to regenerate arbitrary uploaded content.
+
+- `POST /image/analyze` extracts dimensions and a dominant colour palette.
+- `POST /image/replace-color` replaces a palette colour globally. To limit replacement to a manually selected rectangle, send all four optional form fields: `x`, `y`, `width`, and `height`. Coordinates use the uploaded image's pixel space. Partial rectangle coordinates are rejected.
+- The browser editor exposes the rectangle-scoped option after a selection is made. Turn it off to apply the colour replacement globally.
+
+Colour matching is based on RGB distance and tolerance, not object identity. A selected rectangle may still contain multiple objects or background areas, so inspect the result. The operation preserves the original canvas dimensions and leaves pixels outside a supplied rectangle unchanged.
