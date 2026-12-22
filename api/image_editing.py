@@ -282,8 +282,9 @@ def replace_image_color(
     source_hex: str,
     target_hex: str,
     tolerance: int = 24,
+    region: tuple[int, int, int, int] | None = None,
 ) -> tuple[Image.Image, int]:
-    """Replace pixels near a selected RGB colour while preserving the image layout."""
+    """Replace pixels near a selected RGB colour, optionally inside a source-image rectangle."""
     import re
     try:
         import numpy as np
@@ -303,6 +304,16 @@ def replace_image_color(
     pixels = np.asarray(image.convert("RGB"), dtype=np.int16)
     distance_squared = np.sum((pixels - source) ** 2, axis=2)
     mask = distance_squared <= tolerance ** 2
+    if region is not None:
+        if (not isinstance(region, tuple) or len(region) != 4
+                or any(isinstance(value, bool) or not isinstance(value, int) for value in region)):
+            raise ValueError("region must contain four whole-number coordinates.")
+        x, y, width, height = region
+        if width < 1 or height < 1 or x < 0 or y < 0 or x + width > image.width or y + height > image.height:
+            raise ValueError("Colour replacement region must stay within the image boundaries.")
+        region_mask = np.zeros(mask.shape, dtype=bool)
+        region_mask[y:y + height, x:x + width] = True
+        mask &= region_mask
     result = pixels.copy()
     result[mask] = np.asarray(target, dtype=np.int16)
     return Image.fromarray(result.astype("uint8"), mode="RGB"), int(mask.sum())
