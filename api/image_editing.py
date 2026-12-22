@@ -127,11 +127,17 @@ def extract_text_regions(image: Image.Image, min_confidence: float = 35.0) -> di
             "regions": regions, "lines": lines,
             "text": " ".join(item["text"] for item in regions)}
 
-def extract_foreground(image: Image.Image, iterations: int = 5, rect: tuple[int, int, int, int] | None = None) -> Image.Image:
-    """Estimate a foreground with OpenCV GrabCut and return transparent PNG-ready RGBA.
+def extract_foreground(
+    image: Image.Image,
+    iterations: int = 5,
+    rect: tuple[int, int, int, int] | None = None,
+    foreground_points: list[tuple[int, int]] | None = None,
+    background_points: list[tuple[int, int]] | None = None,
+) -> Image.Image:
+    """Estimate a foreground with GrabCut, optionally guided by user brush points.
 
-    An optional user-selected source-image rectangle can guide the estimate. This is
-    classical segmentation, not semantic object recognition.
+    Foreground/background points are (x, y) coordinates in original-image pixels.
+    This is interactive classical segmentation, not semantic object recognition.
     """
     try:
         import cv2
@@ -165,12 +171,34 @@ def extract_foreground(image: Image.Image, iterations: int = 5, rect: tuple[int,
         if right - left < 2 or bottom - top < 2:
             raise ValueError("Selected subject rectangle is too small at the processing resolution.")
         grabcut_rect = (left, top, right - left, bottom - top)
+    foreground_points = foreground_points or []
+    background_points = background_points or []
+    if len(foreground_points) > 500 or len(background_points) > 500:
+        raise ValueError("Use no more than 500 foreground and 500 background guide points.")
     mask = np.zeros((h, w), np.uint8)
+    left, top, rect_width, rect_height = grabcut_rect
+    mask[top:top + rect_height, left:left + rect_width] = cv2.GC_PR_FGD
+    # Pixels outside the user rectangle are definite background.
+    for label, points in ((cv2.GC_FGD, foreground_points), (cv2.GC_BGD, background_points)):
+        for point in points:
+            if (not isinstance(point, (tuple, list)) or len(point) != 2
+                    or any(isinstance(value, bool) or not isinstance(value, int) for value in point)):
+                raise ValueError("Guide points must be pairs of whole-number x, y coordinates.")
+            point_x, point_y = point
+            if point_x < 0 or point_y < 0 or point_x >= width or point_y >= height:
+                raise ValueError("Guide points must stay within the image.")
+            px, py = round(point_x * scale), round(point_y * scale)
+            px, py = min(w - 1, px), min(h - 1, py)
+            cv2.circle(mask, (px, py), max(2, round(7 * scale)), label, thickness=-1)
+    if foreground_points and not np.any(mask == cv2.GC_FGD):
+        raise ValueError("At least one foreground guide point is required.")
+    if background_points and not np.any(mask == cv2.GC_BGD):
+        raise ValueError("At least one background guide point is required.")
     background_model = np.zeros((1, 65), np.float64)
     foreground_model = np.zeros((1, 65), np.float64)
     try:
-        cv2.grabCut(pixels, mask, grabcut_rect, background_model, foreground_model,
-                    max(1, min(int(iterations), 8)), cv2.GC_INIT_WITH_RECT)
+        cv2.grabCut(pixels, mask, None, background_model, foreground_model,
+                    max(1, min(int(iterations), 8)), cv2.GC_INIT_WITH_MASK)
     except cv2.error as exc:
         raise RuntimeError("Foreground estimation failed. Try an image with a clearer central subject.") from exc
     alpha = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
