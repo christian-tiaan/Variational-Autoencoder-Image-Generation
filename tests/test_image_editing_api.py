@@ -413,3 +413,31 @@ def test_text_replacement_fallback_font_never_overflows_box(monkeypatch):
     assert drawn
     assert drawn[0][1] <= 20
     assert drawn[0][0] != "REPLACEMENT TEXT"
+
+def test_palette_colour_replacement_can_be_limited_to_selected_rectangle():
+    source = Image.new("RGB", (8, 6), (255, 0, 0))
+    data = BytesIO()
+    source.save(data, format="PNG")
+    response = client.post(
+        "/image/replace-color",
+        files={"file": ("source.png", data.getvalue(), "image/png")},
+        data={
+            "source_hex": "#FF0000", "target_hex": "#00FF00",
+            "tolerance": "0", "x": "2", "y": "1", "width": "3", "height": "4",
+        },
+    )
+    assert response.status_code == 200
+    result = Image.open(BytesIO(response.content)).convert("RGB")
+    assert result.getpixel((3, 2)) == (0, 255, 0)
+    assert result.getpixel((0, 0)) == (255, 0, 0)
+    assert response.headers["x-synvoraith-changed-pixels"] == "12"
+
+
+def test_palette_colour_replacement_rejects_partial_region_coordinates():
+    response = client.post(
+        "/image/replace-color",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={"source_hex": "#B43C1E", "target_hex": "#00FF00", "x": "2"},
+    )
+    assert response.status_code == 400
+    assert "Provide x, y, width, and height together" in response.json()["detail"]
