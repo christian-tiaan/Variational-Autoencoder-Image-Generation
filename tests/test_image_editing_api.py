@@ -483,3 +483,49 @@ def test_selected_segmentation_rejects_non_array_guide_points(monkeypatch):
         },
     )
     assert response.status_code == 400
+
+
+def test_compose_transparent_layer_places_rgba_pixels_on_original_canvas():
+    from api.image_editing import composite_transparent_layer
+    source = Image.new("RGB", (20, 16), (10, 20, 30))
+    layer = Image.new("RGBA", (4, 3), (220, 40, 10, 255))
+    result = composite_transparent_layer(source, layer, 5, 6)
+    assert result.mode == "RGB"
+    assert result.size == source.size
+    assert result.getpixel((5, 6)) == (220, 40, 10)
+    assert result.getpixel((0, 0)) == (10, 20, 30)
+
+
+def test_compose_layer_endpoint_returns_full_resolution_composite():
+    source = make_png(size=(47, 31))
+    layer_data = BytesIO()
+    Image.new("RGBA", (8, 6), (0, 255, 0, 255)).save(layer_data, format="PNG")
+    response = client.post(
+        "/image/compose-layer",
+        files={
+            "file": ("source.png", source, "image/png"),
+            "layer_file": ("layer_01.png", layer_data.getvalue(), "image/png"),
+        },
+        data={"x": "12", "y": "9"},
+    )
+    assert response.status_code == 200
+    result = Image.open(BytesIO(response.content)).convert("RGB")
+    assert result.size == (47, 31)
+    assert result.getpixel((12, 9)) == (0, 255, 0)
+    assert result.getpixel((0, 0)) == (180, 60, 30)
+    assert response.headers["x-synvoraith-layer-composition"] == "rgba-alpha-composite"
+
+
+def test_compose_layer_endpoint_rejects_out_of_bounds_layer():
+    layer_data = BytesIO()
+    Image.new("RGBA", (8, 6), (0, 255, 0, 255)).save(layer_data, format="PNG")
+    response = client.post(
+        "/image/compose-layer",
+        files={
+            "file": ("source.png", make_png(size=(47, 31)), "image/png"),
+            "layer_file": ("layer.png", layer_data.getvalue(), "image/png"),
+        },
+        data={"x": "45", "y": "28"},
+    )
+    assert response.status_code == 400
+    assert "within the original image boundaries" in response.json()["detail"]
