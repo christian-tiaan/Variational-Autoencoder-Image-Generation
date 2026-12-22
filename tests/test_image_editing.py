@@ -28,3 +28,18 @@ def test_png_encoding_preserves_rgb():
     source = Image.new("RGB", (16, 12), (10, 100, 240))
     restored = Image.open(__import__("io").BytesIO(encode_png(source)))
     assert restored.mode == "RGB" and restored.size == (16, 12)
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        {"x": 1.5, "y": 2, "width": 10, "height": 8, "text": "OK"},
+        {"x": True, "y": 2, "width": 10, "height": 8, "text": "OK"},
+        {"x": 2, "y": 2, "width": "10", "height": 8, "text": "OK"},
+        {"x": 2, "y": 2, "width": 10, "height": 8, "text": ["not", "text"]},
+    ],
+)
+def test_text_replacement_rejects_coerced_payload_types(edit):
+    from api.image_editing import replace_text_regions
+
+    with pytest.raises(ValueError):
+        replace_text_regions(Image.new("RGB", (40, 30), "white"), [edit])
