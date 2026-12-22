@@ -441,3 +441,41 @@ def test_palette_colour_replacement_rejects_partial_region_coordinates():
     )
     assert response.status_code == 400
     assert "Provide x, y, width, and height together" in response.json()["detail"]
+
+
+def test_selected_segmentation_accepts_foreground_and_background_guide_points(monkeypatch):
+    from api import app as api_module
+    captured = {}
+
+    def fake_cutout(image, rect=None, foreground_points=None, background_points=None):
+        captured.update(rect=rect, foreground=foreground_points, background=background_points)
+        return image.convert("RGBA")
+
+    monkeypatch.setattr(api_module, "extract_foreground", fake_cutout)
+    response = client.post(
+        "/image/segment-selected",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={
+            "x": "4", "y": "3", "width": "30", "height": "20",
+            "foreground_points": "[[12, 10]]",
+            "background_points": "[[1, 1], [44, 29]]",
+        },
+    )
+    assert response.status_code == 200
+    assert captured == {
+        "rect": (4, 3, 30, 20),
+        "foreground": [[12, 10]],
+        "background": [[1, 1], [44, 29]],
+    }
+
+
+def test_selected_segmentation_rejects_non_array_guide_points(monkeypatch):
+    response = client.post(
+        "/image/segment-selected",
+        files={"file": ("source.png", make_png(), "image/png")},
+        data={
+            "x": "4", "y": "3", "width": "30", "height": "20",
+            "foreground_points": '{"x": 12}',
+        },
+    )
+    assert response.status_code == 400
