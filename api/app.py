@@ -607,11 +607,20 @@ async def segment_selected_image_subject(
     y: int = Form(...),
     width: int = Form(...),
     height: int = Form(...),
+    foreground_points: str | None = Form(None),
+    background_points: str | None = Form(None),
 ):
-    """Use a user-selected rectangle to guide a transparent foreground cutout."""
+    """Use a rectangle and optional foreground/background brush points for a cutout."""
     image = await _read_rgb_upload(file)
     try:
-        cutout = extract_foreground(image, rect=(x, y, width, height))
+        foreground = json.loads(foreground_points) if foreground_points else []
+        background = json.loads(background_points) if background_points else []
+        if not isinstance(foreground, list) or not isinstance(background, list):
+            raise ValueError("Guide points must be JSON arrays of [x, y] pairs.")
+        cutout = extract_foreground(
+            image, rect=(x, y, width, height),
+            foreground_points=foreground, background_points=background,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -623,6 +632,6 @@ async def segment_selected_image_subject(
         media_type="image/png",
         headers={
             "Cache-Control": "no-store",
-            "X-Synvoraith-Segmentation": "grabcut-user-rectangle",
+            "X-Synvoraith-Segmentation": "grabcut-user-guided",
         },
     )
