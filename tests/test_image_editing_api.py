@@ -304,7 +304,7 @@ def test_extract_layers_exports_transparent_regions_and_manifest():
     assert response.headers["content-type"].startswith("application/zip")
     with zipfile.ZipFile(BytesIO(response.content)) as archive:
         manifest = json.loads(archive.read("manifest.json"))
-        layer_files = [name for name in archive.namelist() if name.startswith("layer_") and name.endswith(".png")]
+        layer_files = [name for name in archive.namelist() if name.startswith("layer_") and name[6:8].isdigit() and name.endswith(".png")]
         assert "layer_index.png" in archive.namelist()
         index_image = Image.open(BytesIO(archive.read("layer_index.png")))
         assert index_image.mode == "RGB"
