@@ -514,11 +514,19 @@ async def replace_uploaded_image_color(
     source_hex: str = Form(...),
     target_hex: str = Form(...),
     tolerance: int = Form(24),
+    x: int | None = Form(None),
+    y: int | None = Form(None),
+    width: int | None = Form(None),
+    height: int | None = Form(None),
 ):
-    """Replace a selected palette colour with another colour in the uploaded image."""
+    """Replace a palette colour globally or within a manually selected rectangle."""
     image = await _read_rgb_upload(file)
+    coordinates = (x, y, width, height)
+    if any(value is not None for value in coordinates) and any(value is None for value in coordinates):
+        raise HTTPException(status_code=400, detail="Provide x, y, width, and height together for region-limited replacement.")
+    region = tuple(coordinates) if all(value is not None for value in coordinates) else None
     try:
-        edited, changed_pixels = replace_image_color(image, source_hex, target_hex, tolerance)
+        edited, changed_pixels = replace_image_color(image, source_hex, target_hex, tolerance, region)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:
