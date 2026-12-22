@@ -551,3 +551,11 @@ The experimental RGB image editor accepts PNG, JPEG, WEBP, and BMP uploads up to
 - The browser editor exposes the rectangle-scoped option after a selection is made. Turn it off to apply the colour replacement globally.
 
 Colour matching is based on RGB distance and tolerance, not object identity. A selected rectangle may still contain multiple objects or background areas, so inspect the result. The operation preserves the original canvas dimensions and leaves pixels outside a supplied rectangle unchanged.
+
+
+### User-guided foreground refinement
+
+- `POST /image/segment-selected` accepts the required rectangle fields `x`, `y`, `width`, and `height`, plus optional `foreground_points` and `background_points` form fields.
+- Each guide field is a JSON array of source-image pixel coordinates, for example `[[120, 90], [135, 102]]`. Foreground points mark pixels that must belong to the subject; background points mark pixels that must remain transparent.
+- Add a few points inside the subject and on clear background areas to refine GrabCut's estimate when the rectangle alone is insufficient. Each list is limited to 500 points and all coordinates must be inside the uploaded image.
+- The brush guides are hard foreground/background hints for classical GrabCut. They are not semantic labels, and complex edges, hair, transparency, or similar-coloured subject/background regions may still need manual cleanup.
