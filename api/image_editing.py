@@ -381,6 +381,23 @@ def remove_image_region(
 
 
 
+def composite_transparent_layer(
+    image: Image.Image, layer: Image.Image, x: int, y: int
+) -> Image.Image:
+    """Place a transparent PNG layer at source-canvas pixel coordinates."""
+    if any(isinstance(value, bool) or not isinstance(value, int) for value in (x, y)):
+        raise ValueError("Layer placement x and y must be whole-number pixel coordinates.")
+    if x < 0 or y < 0 or layer.width < 1 or layer.height < 1:
+        raise ValueError("Layer placement must use non-negative coordinates and a non-empty layer.")
+    if x + layer.width > image.width or y + layer.height > image.height:
+        raise ValueError("Placed layer must stay within the original image boundaries.")
+    if layer.mode != "RGBA":
+        raise ValueError("Uploaded layer must be a transparent RGBA PNG.")
+    canvas = image.convert("RGBA")
+    canvas.alpha_composite(layer, (x, y))
+    return canvas.convert("RGB")
+
+
 def export_color_layers(image: Image.Image, clusters: int = 8, min_area_ratio: float = 0.004, max_layers: int = 24) -> bytes:
     """Export approximate connected colour regions as separate transparent PNG layers in a ZIP.
 
