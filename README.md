@@ -553,6 +553,14 @@ The experimental RGB image editor accepts PNG, JPEG, WEBP, and BMP uploads up to
 Colour matching is based on RGB distance and tolerance, not object identity. A selected rectangle may still contain multiple objects or background areas, so inspect the result. The operation preserves the original canvas dimensions and leaves pixels outside a supplied rectangle unchanged.
 
 
+### Exporting approximate editable colour layers
+
+- `POST /image/extract-layers` accepts an uploaded image and an optional `clusters` value from 2 through 16. It returns a ZIP archive.
+- The archive contains `layer_index.png`, a labelled contact sheet for visual inspection; individual `layer_XX.png` transparent RGBA crops; and `manifest.json`.
+- Each manifest entry records its pixel-space crop bounds, normalized canvas bounds, cluster ID, average colour, pixel area, and coverage ratio. Use the normalized bounds to place the transparent crop back onto a canvas with the original width and height.
+- The contact sheet is only an index; it is not a flattened reconstruction. The transparent PNGs are the actual extracted layers.
+- Extraction uses Lab colour clustering and connected components. It may split one object into multiple pieces or group unrelated objects with similar colours. It does not identify logos, text, people, or objects semantically.
+
 ### User-guided foreground refinement
 
 - `POST /image/segment-selected` accepts the required rectangle fields `x`, `y`, `width`, and `height`, plus optional `foreground_points` and `background_points` form fields.
