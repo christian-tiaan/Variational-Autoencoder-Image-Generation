@@ -64,3 +64,31 @@ def test_palette_replacement_rejects_invalid_region():
             Image.new("RGB", (8, 6), "red"),
             "#FF0000", "#00FF00", region=(6, 4, 3, 3)
         )
+
+
+def test_foreground_segmentation_accepts_user_foreground_and_background_points():
+    from PIL import ImageDraw
+    from api.image_editing import extract_foreground
+
+    source = Image.new("RGB", (160, 120), (25, 45, 70))
+    ImageDraw.Draw(source).rectangle((42, 20, 118, 100), fill=(230, 90, 35))
+    result = extract_foreground(
+        source,
+        rect=(30, 10, 100, 100),
+        foreground_points=[(80, 60)],
+        background_points=[(8, 8), (145, 110)],
+    )
+    assert result.mode == "RGBA"
+    assert result.getchannel("A").getpixel((80, 60)) > 200
+    assert result.getchannel("A").getpixel((8, 8)) < 40
+
+
+def test_foreground_segmentation_rejects_out_of_bounds_guide_point():
+    from api.image_editing import extract_foreground
+
+    with pytest.raises(ValueError, match="stay within the image"):
+        extract_foreground(
+            Image.new("RGB", (80, 60), "white"),
+            rect=(10, 10, 50, 40),
+            foreground_points=[(80, 20)],
+        )
