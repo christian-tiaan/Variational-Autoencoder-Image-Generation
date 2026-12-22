@@ -206,12 +206,16 @@ def replace_text_regions(image: Image.Image, edits: list[dict]) -> Image.Image:
     for index, edit in enumerate(edits):
         if not isinstance(edit, dict):
             raise ValueError(f"Edit {index + 1} must be an object.")
-        try:
-            x, y = int(edit["x"]), int(edit["y"])
-            box_width, box_height = int(edit["width"]), int(edit["height"])
-            replacement = str(edit["text"])
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError(f"Edit {index + 1} needs x, y, width, height, and text.") from exc
+        required = ("x", "y", "width", "height", "text")
+        if any(field not in edit for field in required):
+            raise ValueError(f"Edit {index + 1} needs x, y, width, height, and text.")
+        coordinates = (edit["x"], edit["y"], edit["width"], edit["height"])
+        if any(isinstance(value, bool) or not isinstance(value, int) for value in coordinates):
+            raise ValueError(f"Edit {index + 1} coordinates and dimensions must be whole numbers.")
+        x, y, box_width, box_height = coordinates
+        replacement = edit["text"]
+        if not isinstance(replacement, str):
+            raise ValueError(f"Replacement text {index + 1} must be a string.")
         if len(replacement) > 500:
             raise ValueError(f"Replacement text {index + 1} must be 500 characters or fewer.")
         if box_width < 1 or box_height < 1 or x < 0 or y < 0 or x + box_width > width or y + box_height > height:
