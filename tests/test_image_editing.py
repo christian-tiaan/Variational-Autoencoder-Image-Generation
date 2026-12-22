@@ -43,3 +43,24 @@ def test_text_replacement_rejects_coerced_payload_types(edit):
 
     with pytest.raises(ValueError):
         replace_text_regions(Image.new("RGB", (40, 30), "white"), [edit])
+
+def test_palette_replacement_can_be_limited_to_selected_region():
+    from api.image_editing import replace_image_color
+
+    source = Image.new("RGB", (8, 6), (255, 0, 0))
+    edited, changed = replace_image_color(
+        source, "#FF0000", "#00FF00", tolerance=0, region=(2, 1, 3, 4)
+    )
+    assert changed == 12
+    assert edited.getpixel((3, 2)) == (0, 255, 0)
+    assert edited.getpixel((0, 0)) == (255, 0, 0)
+
+
+def test_palette_replacement_rejects_invalid_region():
+    from api.image_editing import replace_image_color
+
+    with pytest.raises(ValueError, match="within the image"):
+        replace_image_color(
+            Image.new("RGB", (8, 6), "red"),
+            "#FF0000", "#00FF00", region=(6, 4, 3, 3)
+        )
