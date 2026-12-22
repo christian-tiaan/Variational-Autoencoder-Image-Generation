@@ -433,6 +433,7 @@ def export_color_layers(image: Image.Image, clusters: int = 8, min_area_ratio: f
     manifest = {"width": width, "height": height, "method": "lab-kmeans-connected-components",
                 "semantic_recognition": False, "layers": []}
     archive = BytesIO()
+    preview_tiles = []
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
         for index, (area, cluster_id, component_mask, x, y, w, h) in enumerate(components, 1):
             rgba = np.zeros((h, w, 4), dtype=np.uint8)
@@ -445,6 +446,7 @@ def export_color_layers(image: Image.Image, clusters: int = 8, min_area_ratio: f
             bundle.writestr(filename, output.getvalue())
             pixels_in_layer = source[y:y+h, x:x+w][component_mask]
             mean = pixels_in_layer.mean(axis=0).round().astype(int).tolist()
+            preview_tiles.append((layer.copy(), index, mean, int(area)))
             manifest["layers"].append({
                 "id": f"layer_{index:02d}",
                 "file": filename,
@@ -459,5 +461,35 @@ def export_color_layers(image: Image.Image, clusters: int = 8, min_area_ratio: f
                 },
                 "mean_color": "#{:02X}{:02X}{:02X}".format(*mean),
             })
+        # A labelled contact sheet lets users inspect and identify extracted regions
+        # before opening individual transparent PNGs in an external layer editor.
+        from PIL import ImageDraw, ImageFont
+        columns = 4
+        tile_width, tile_height = 180, 156
+        rows = (len(preview_tiles) + columns - 1) // columns
+        sheet = Image.new("RGB", (columns * tile_width, rows * tile_height), (31, 37, 48))
+        draw = ImageDraw.Draw(sheet)
+        try:
+            font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 12)
+        except OSError:
+            font = ImageFont.load_default()
+        for layer_image, layer_number, mean_color, area in preview_tiles:
+            tile_x = ((layer_number - 1) % columns) * tile_width
+            tile_y = ((layer_number - 1) // columns) * tile_height
+            checker = Image.new("RGB", (160, 112), (224, 224, 224))
+            checker_draw = ImageDraw.Draw(checker)
+            for yy in range(0, 112, 16):
+                for xx in range(0, 160, 16):
+                    if (xx // 16 + yy // 16) % 2:
+                        checker_draw.rectangle((xx, yy, xx + 15, yy + 15), fill=(190, 190, 190))
+            thumb = layer_image.copy()
+            thumb.thumbnail((156, 108), Image.Resampling.LANCZOS)
+            checker.alpha_composite(thumb, ((160 - thumb.width) // 2, (112 - thumb.height) // 2)) if checker.mode == "RGBA" else checker.paste(thumb, ((160 - thumb.width) // 2, (112 - thumb.height) // 2), thumb)
+            sheet.paste(checker, (tile_x + 10, tile_y + 5))
+            draw.text((tile_x + 10, tile_y + 120), f"Layer {layer_number:02d}  #{mean_color[0]:02X}{mean_color[1]:02X}{mean_color[2]:02X}", fill=(245, 245, 245), font=font)
+            draw.text((tile_x + 10, tile_y + 138), f"{area:,} pixels", fill=(185, 195, 210), font=font)
+        preview_output = BytesIO()
+        sheet.save(preview_output, format="PNG", optimize=True)
+        bundle.writestr("layer_index.png", preview_output.getvalue())
         bundle.writestr("manifest.json", json.dumps(manifest, indent=2))
     return archive.getvalue()
