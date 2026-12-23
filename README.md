@@ -7,6 +7,11 @@ A single PyTorch model that combines the two ideas explored in the source projec
 
 The unified architecture uses one convolutional encoder, mean/log-variance latent heads, the reparameterization trick, and one convolutional decoder. It supports both MNIST digits and Fashion-MNIST clothing images (28×28 grayscale).
 
+
+
+### Multi-layer browser composition
+
+The browser layer composer accepts multiple transparent PNG layers over the selected original image. Select a layer in the stack to drag it on the preview or adjust its source-pixel X/Y coordinates. The stack supports visibility toggling, moving layers up/down (stack order), and deleting layers. **Preview layer placement** exports the visible stack as a full-resolution PNG in the browser; it does not resize the source image. This composition step is client-side and does not require the API's single-layer `/image/compose-layer` endpoint. Layer PNGs remain separate until export. The current layer editor is a manual compositor, not semantic object recognition or automatic template decomposition.
 ## Model
 
 ```text
