@@ -29,12 +29,15 @@ button{background:var(--accent);color:#1b160c;border:0;border-radius:10px;paddin
 <div class="result" id="editMsg">Choose an image to begin.</div>
 <div class="result" id="layerMsg">Layer extraction separates connected colour regions; the ZIP includes a labelled layer_index.png contact sheet and manifest. It does not identify logos or objects by meaning.</div><a id="layerDownload" class="download" download="synvoraith-image-layers.zip" hidden>Download transparent PNG layers + manifest</a>
 <div class="actions" aria-label="Transparent layer placement">
-<label for="composeLayerFile" class="muted">Transparent layer PNG</label><input id="composeLayerFile" type="file" accept="image/png">
+<label for="composeLayerFile" class="muted">Add transparent PNG layer(s)</label><input id="composeLayerFile" type="file" accept="image/png" multiple>
 <label for="composeLayerX" class="muted">Canvas X</label><input id="composeLayerX" type="number" min="0" value="0" style="width:90px">
 <label for="composeLayerY" class="muted">Canvas Y</label><input id="composeLayerY" type="number" min="0" value="0" style="width:90px">
 <button id="composeLayerButton" disabled>Preview layer placement</button>
 </div>
 <p class="muted">After loading a layer, drag it on this preview to position it. Coordinates are stored in original-image pixels.</p>
+<p class="muted">Add several transparent PNGs. Select a layer to drag it, hide/show it, change its stacking order, or remove it. Coordinates and export use original-image pixels.</p>
+<div id="composeLayerStack" class="muted" aria-label="Editable layer stack" style="display:grid;gap:8px;margin:12px 0"></div>
+<div class="actions"><button id="composeLayerUp" class="secondary" type="button" disabled>Move up</button><button id="composeLayerDown" class="secondary" type="button" disabled>Move down</button><button id="composeLayerToggle" class="secondary" type="button" disabled>Hide layer</button><button id="composeLayerDelete" class="secondary" type="button" disabled>Delete layer</button></div>
 <canvas id="composeLayerCanvas" class="preview" aria-label="Drag the extracted transparent layer to position it on the original image" hidden style="max-height:520px;touch-action:none;cursor:grab"></canvas>
 <div id="composeLayerMsg" class="result" aria-live="polite">Choose an extracted transparent layer PNG. Drag it over the original image to set its placement.</div>
 <img id="composeLayerPreview" class="preview" alt="Composited transparent layer preview" hidden>
@@ -124,79 +127,89 @@ const composeLayerDownload=document.getElementById('composeLayerDownload');
 const composeLayerCanvas=document.getElementById('composeLayerCanvas');
 const composeLayerContext=composeLayerCanvas.getContext('2d');
 const composeLayerX=document.getElementById('composeLayerX'),composeLayerY=document.getElementById('composeLayerY');
-let composeSourceImage=null,composeOverlayImage=null,composePosition={x:0,y:0},composeDragOffset=null,composeScale=1;
+const composeLayerStack=document.getElementById('composeLayerStack');
+const composeLayerUp=document.getElementById('composeLayerUp'),composeLayerDown=document.getElementById('composeLayerDown'),composeLayerToggle=document.getElementById('composeLayerToggle'),composeLayerDelete=document.getElementById('composeLayerDelete');
+let composeSourceImage=null,composeLayers=[],composeSelectedId=null,composeDragOffset=null,composeScale=1,composeNextId=1;
+function selectedComposeLayer(){return composeLayers.find(layer=>layer.id===composeSelectedId)||null;}
+function syncComposeLayerControls(){
+ const layer=selectedComposeLayer(),index=composeLayers.findIndex(item=>item.id===composeSelectedId);
+ composeLayerButton.disabled=!(composeSourceImage&&composeLayers.length);
+ composeLayerUp.disabled=!layer||index>=composeLayers.length-1;
+ composeLayerDown.disabled=!layer||index<=0;
+ composeLayerToggle.disabled=!layer;composeLayerDelete.disabled=!layer;
+ composeLayerToggle.textContent=layer&&layer.visible?'Hide layer':'Show layer';
+ if(layer){composeLayerX.value=String(layer.x);composeLayerY.value=String(layer.y);}
+ composeLayerStack.replaceChildren();
+ if(!composeLayers.length){const empty=document.createElement('p');empty.textContent='No layers added yet. Choose one or more transparent PNGs above.';composeLayerStack.appendChild(empty);}
+ composeLayers.slice().reverse().forEach(layer=>{
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px;border:1px solid '+(layer.id===composeSelectedId?'#f59e0b':'#39465a')+';border-radius:9px;background:#0e1420';
+  const select=document.createElement('button');select.type='button';select.className=layer.id===composeSelectedId?'':'secondary';select.textContent=(layer.visible?'◉ ':'○ ')+layer.name;select.style.cssText='flex:1;text-align:left;min-width:130px';select.addEventListener('click',()=>{composeSelectedId=layer.id;syncComposeLayerControls();drawComposeLayer();});
+  const position=document.createElement('span');position.textContent=layer.x+', '+layer.y+' px';position.style.color='#9aa8ba';
+  row.append(select,position);composeLayerStack.appendChild(row);
+ });
+}
 function drawComposeLayer(){
- if(!composeSourceImage||!composeOverlayImage)return;
+ if(!composeSourceImage)return;
  composeLayerContext.clearRect(0,0,composeLayerCanvas.width,composeLayerCanvas.height);
  composeLayerContext.drawImage(composeSourceImage,0,0,composeLayerCanvas.width,composeLayerCanvas.height);
- const px=Math.round(composePosition.x*composeScale),py=Math.round(composePosition.y*composeScale);
- composeLayerContext.save();composeLayerContext.globalAlpha=.88;
- composeLayerContext.drawImage(composeOverlayImage,px,py,composeOverlayImage.naturalWidth*composeScale,composeOverlayImage.naturalHeight*composeScale);
- composeLayerContext.restore();
- composeLayerContext.strokeStyle='#f59e0b';composeLayerContext.lineWidth=Math.max(1.5,composeLayerCanvas.width/700);
- composeLayerContext.strokeRect(px,py,composeOverlayImage.naturalWidth*composeScale,composeOverlayImage.naturalHeight*composeScale);
- composeLayerX.value=String(Math.round(composePosition.x));composeLayerY.value=String(Math.round(composePosition.y));
+ composeLayers.forEach(layer=>{
+  if(!layer.visible)return;
+  const px=Math.round(layer.x*composeScale),py=Math.round(layer.y*composeScale),w=layer.image.naturalWidth*composeScale,h=layer.image.naturalHeight*composeScale;
+  composeLayerContext.save();composeLayerContext.globalAlpha=.88;composeLayerContext.drawImage(layer.image,px,py,w,h);composeLayerContext.restore();
+  if(layer.id===composeSelectedId){composeLayerContext.strokeStyle='#f59e0b';composeLayerContext.lineWidth=Math.max(1.5,composeLayerCanvas.width/700);composeLayerContext.strokeRect(px,py,w,h);}
+ });
+ syncComposeLayerControls();
 }
-function loadComposeLayerPreview(){
- const original=editFile.files&&editFile.files[0],layer=composeLayerFile.files&&composeLayerFile.files[0];
- composeLayerButton.disabled=!(original&&layer);
- if(!original||!layer){composeLayerCanvas.hidden=true;return;}
- const sourceUrl=URL.createObjectURL(original),layerUrl=URL.createObjectURL(layer);
- const source=new Image(),overlay=new Image();let loaded=0;
- const ready=()=>{loaded++;if(loaded!==2)return;
-  composeSourceImage=source;composeOverlayImage=overlay;
-  composeScale=Math.min(1,1200/source.naturalWidth,520/source.naturalHeight);
-  composeLayerCanvas.width=Math.max(1,Math.round(source.naturalWidth*composeScale));
-  composeLayerCanvas.height=Math.max(1,Math.round(source.naturalHeight*composeScale));
-  composePosition={x:Math.min(Number(composeLayerX.value)||0,Math.max(0,source.naturalWidth-overlay.naturalWidth)),y:Math.min(Number(composeLayerY.value)||0,Math.max(0,source.naturalHeight-overlay.naturalHeight))};
-  composeLayerCanvas.hidden=false;drawComposeLayer();
-  composeLayerMsg.textContent='Drag the outlined layer to position it. Preview is scaled on screen; placement and export use original pixels.';
-  URL.revokeObjectURL(sourceUrl);URL.revokeObjectURL(layerUrl);
+function loadComposeSource(){
+ const original=editFile.files&&editFile.files[0];if(!original)return;
+ const url=URL.createObjectURL(original),source=new Image();
+ source.onload=()=>{composeSourceImage=source;composeScale=Math.min(1,1200/source.naturalWidth,520/source.naturalHeight);composeLayerCanvas.width=Math.max(1,Math.round(source.naturalWidth*composeScale));composeLayerCanvas.height=Math.max(1,Math.round(source.naturalHeight*composeScale));composeLayerCanvas.hidden=false;composeLayers=[];composeSelectedId=null;drawComposeLayer();composeLayerMsg.textContent='Original image loaded. Add multiple transparent PNG layers and arrange their order and positions.';URL.revokeObjectURL(url);};
+ source.onerror=()=>{URL.revokeObjectURL(url);composeLayerMsg.textContent='Could not load the original image.';};source.src=url;
+}
+function addComposeLayer(file){
+ const url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{if(!composeSourceImage){URL.revokeObjectURL(url);return;}
+  const x=Math.max(0,Math.min(0,composeSourceImage.naturalWidth-img.naturalWidth)),y=Math.max(0,Math.min(0,composeSourceImage.naturalHeight-img.naturalHeight));
+  const layer={id:composeNextId++,name:file.name,image:img,x,y,visible:true};composeLayers.push(layer);composeSelectedId=layer.id;URL.revokeObjectURL(url);drawComposeLayer();composeLayerMsg.textContent=composeLayers.length+' layer(s) loaded. Select a layer and drag it on the canvas; higher rows in the stack are drawn on top.';
  };
- source.onload=ready;overlay.onload=ready;
- source.onerror=()=>{URL.revokeObjectURL(sourceUrl);URL.revokeObjectURL(layerUrl);composeLayerMsg.textContent='Could not load the original image.';};
- overlay.onerror=()=>{URL.revokeObjectURL(sourceUrl);URL.revokeObjectURL(layerUrl);composeLayerMsg.textContent='Could not load the transparent PNG layer.';};
- source.src=sourceUrl;overlay.src=layerUrl;
+ img.onerror=()=>{URL.revokeObjectURL(url);composeLayerMsg.textContent='Could not load '+file.name+'. Use a valid transparent PNG.';};img.src=url;
 }
-composeLayerFile.addEventListener('change',loadComposeLayerPreview);
-editFile.addEventListener('change',()=>{composeLayerButton.disabled=!(editFile.files&&editFile.files[0]&&composeLayerFile.files&&composeLayerFile.files[0]);if(composeLayerFile.files&&composeLayerFile.files[0])loadComposeLayerPreview();});
-composeLayerX.addEventListener('change',()=>{composePosition.x=Math.max(0,Math.min(Number(composeLayerX.value)||0,composeSourceImage?composeSourceImage.naturalWidth-composeOverlayImage.naturalWidth:0));drawComposeLayer();});
-composeLayerY.addEventListener('change',()=>{composePosition.y=Math.max(0,Math.min(Number(composeLayerY.value)||0,composeSourceImage?composeSourceImage.naturalHeight-composeOverlayImage.naturalHeight:0));drawComposeLayer();});
+composeLayerFile.addEventListener('change',()=>{if(!composeSourceImage)loadComposeSource();[...(composeLayerFile.files||[])].forEach(addComposeLayer);composeLayerFile.value='';});
+editFile.addEventListener('change',()=>{composeLayers=[];composeSelectedId=null;composeSourceImage=null;composeLayerCanvas.hidden=true;composeLayerPreview.hidden=true;composeLayerDownload.hidden=true;loadComposeSource();});
+composeLayerX.addEventListener('change',()=>{const layer=selectedComposeLayer();if(!layer)return;layer.x=Math.max(0,Math.min(Number(composeLayerX.value)||0,composeSourceImage.naturalWidth-layer.image.naturalWidth));drawComposeLayer();});
+composeLayerY.addEventListener('change',()=>{const layer=selectedComposeLayer();if(!layer)return;layer.y=Math.max(0,Math.min(Number(composeLayerY.value)||0,composeSourceImage.naturalHeight-layer.image.naturalHeight));drawComposeLayer();});
 function composePointerPoint(event){const rect=composeLayerCanvas.getBoundingClientRect();return{x:(event.clientX-rect.left)*composeLayerCanvas.width/rect.width,y:(event.clientY-rect.top)*composeLayerCanvas.height/rect.height};}
 composeLayerCanvas.addEventListener('pointerdown',event=>{
- if(!composeSourceImage||!composeOverlayImage)return;
- const p=composePointerPoint(event),x=composePosition.x*composeScale,y=composePosition.y*composeScale;
- const w=composeOverlayImage.naturalWidth*composeScale,h=composeOverlayImage.naturalHeight*composeScale;
- if(p.x<x||p.y<y||p.x>x+w||p.y>y+h)return;
- composeDragOffset={x:p.x-x,y:p.y-y};composeLayerCanvas.setPointerCapture(event.pointerId);composeLayerCanvas.style.cursor='grabbing';
+ if(!composeSourceImage)return;const p=composePointerPoint(event);
+ const layer=[...composeLayers].reverse().find(item=>item.visible&&p.x>=item.x*composeScale&&p.y>=item.y*composeScale&&p.x<=(item.x+item.image.naturalWidth)*composeScale&&p.y<=(item.y+item.image.naturalHeight)*composeScale);
+ if(!layer)return;composeSelectedId=layer.id;composeDragOffset={x:p.x-layer.x*composeScale,y:p.y-layer.y*composeScale};composeLayerCanvas.setPointerCapture(event.pointerId);composeLayerCanvas.style.cursor='grabbing';drawComposeLayer();
 });
 composeLayerCanvas.addEventListener('pointermove',event=>{
- if(!composeDragOffset||!composeSourceImage||!composeOverlayImage)return;
- const p=composePointerPoint(event);
- composePosition.x=Math.round(Math.max(0,Math.min(composeSourceImage.naturalWidth-composeOverlayImage.naturalWidth,(p.x-composeDragOffset.x)/composeScale)));
- composePosition.y=Math.round(Math.max(0,Math.min(composeSourceImage.naturalHeight-composeOverlayImage.naturalHeight,(p.y-composeDragOffset.y)/composeScale)));
- drawComposeLayer();
+ if(!composeDragOffset||!composeSourceImage)return;const layer=selectedComposeLayer();if(!layer)return;const p=composePointerPoint(event);
+ layer.x=Math.round(Math.max(0,Math.min(composeSourceImage.naturalWidth-layer.image.naturalWidth,(p.x-composeDragOffset.x)/composeScale)));
+ layer.y=Math.round(Math.max(0,Math.min(composeSourceImage.naturalHeight-layer.image.naturalHeight,(p.y-composeDragOffset.y)/composeScale)));drawComposeLayer();
 });
 function finishComposeDrag(){composeDragOffset=null;composeLayerCanvas.style.cursor='grab';}
-composeLayerCanvas.addEventListener('pointerup',finishComposeDrag);
-composeLayerCanvas.addEventListener('pointercancel',finishComposeDrag);
-composeLayerButton.addEventListener('click',async()=>{
- const original=editFile.files&&editFile.files[0],layer=composeLayerFile.files&&composeLayerFile.files[0];
- if(!original||!layer||!composeSourceImage||!composeOverlayImage)return;
- const x=Math.round(composePosition.x),y=Math.round(composePosition.y);
- composeLayerButton.disabled=true;composeLayerMsg.textContent='Compositing the positioned layer on the original-resolution canvas…';
+composeLayerCanvas.addEventListener('pointerup',finishComposeDrag);composeLayerCanvas.addEventListener('pointercancel',finishComposeDrag);
+composeLayerUp.addEventListener('click',()=>{const i=composeLayers.findIndex(x=>x.id===composeSelectedId);if(i>=0&&i<composeLayers.length-1){[composeLayers[i],composeLayers[i+1]]=[composeLayers[i+1],composeLayers[i]];drawComposeLayer();}});
+composeLayerDown.addEventListener('click',()=>{const i=composeLayers.findIndex(x=>x.id===composeSelectedId);if(i>0){[composeLayers[i],composeLayers[i-1]]=[composeLayers[i-1],composeLayers[i]];drawComposeLayer();}});
+composeLayerToggle.addEventListener('click',()=>{const layer=selectedComposeLayer();if(layer){layer.visible=!layer.visible;drawComposeLayer();}});
+composeLayerDelete.addEventListener('click',()=>{composeLayers=composeLayers.filter(x=>x.id!==composeSelectedId);composeSelectedId=composeLayers.length?composeLayers[composeLayers.length-1].id:null;drawComposeLayer();});
+composeLayerButton.addEventListener('click',()=>{
+ if(!composeSourceImage||!composeLayers.length)return;
+ composeLayerButton.disabled=true;composeLayerMsg.textContent='Rendering visible layers at the original image resolution…';
  try{
-  const data=new FormData();data.append('file',original);data.append('layer_file',layer);data.append('x',String(x));data.append('y',String(y));
-  const response=await fetch(API+'/image/compose-layer',{method:'POST',body:data});
-  if(!response.ok){let payload={};try{payload=await response.json()}catch{}throw Error(payload.detail||'Layer composition failed.');}
-  const url=URL.createObjectURL(await response.blob());
-  if(composeLayerDownload.dataset.objectUrl)URL.revokeObjectURL(composeLayerDownload.dataset.objectUrl);
-  composeLayerDownload.dataset.objectUrl=url;composeLayerPreview.src=url;composeLayerPreview.hidden=false;composeLayerDownload.href=url;composeLayerDownload.hidden=false;
-  composeLayerMsg.textContent='Layer composited at x '+x+', y '+y+' on the original-size canvas. The source image remains unchanged.';
- }catch(error){composeLayerMsg.textContent=error.message;}
- finally{composeLayerButton.disabled=!(editFile.files&&editFile.files[0]&&composeLayerFile.files&&composeLayerFile.files[0]);}
+  const output=document.createElement('canvas');output.width=composeSourceImage.naturalWidth;output.height=composeSourceImage.naturalHeight;
+  const context=output.getContext('2d');context.drawImage(composeSourceImage,0,0);
+  composeLayers.forEach(layer=>{if(layer.visible)context.drawImage(layer.image,layer.x,layer.y);});
+  output.toBlob(blob=>{if(!blob){composeLayerMsg.textContent='Could not export the composite PNG.';composeLayerButton.disabled=false;return;}
+   const url=URL.createObjectURL(blob);if(composeLayerDownload.dataset.objectUrl)URL.revokeObjectURL(composeLayerDownload.dataset.objectUrl);
+   composeLayerDownload.dataset.objectUrl=url;composeLayerPreview.src=url;composeLayerPreview.hidden=false;composeLayerDownload.href=url;composeLayerDownload.hidden=false;
+   composeLayerMsg.textContent='Exported '+composeLayers.filter(x=>x.visible).length+' visible layer(s) in stack order at '+output.width+' × '+output.height+' pixels. Original file remains unchanged.';composeLayerButton.disabled=false;
+  },'image/png');
+ }catch(error){composeLayerMsg.textContent=error.message;composeLayerButton.disabled=false;}
 });
-
+syncComposeLayerControls();
 const extractLayersButton=document.getElementById('extractLayers'),layerMsg=document.getElementById('layerMsg'),layerDownload=document.getElementById('layerDownload');
 extractLayersButton.addEventListener('click',async()=>{const f=editFile.files&&editFile.files[0];if(!f)return;extractLayersButton.disabled=true;layerMsg.textContent='Separating connected colour regions…';try{const data=new FormData();data.append('file',f);data.append('clusters',document.getElementById('layerClusterCount').value);const response=await fetch(API+'/image/extract-layers',{method:'POST',body:data});if(!response.ok){let payload={};try{payload=await response.json()}catch{}throw Error(payload.detail||'Layer extraction failed. The updated API may not be deployed yet.')}const url=URL.createObjectURL(await response.blob());if(layerDownload.dataset.objectUrl)URL.revokeObjectURL(layerDownload.dataset.objectUrl);layerDownload.dataset.objectUrl=url;layerDownload.href=url;layerDownload.hidden=false;layerMsg.textContent='Approximate colour layers exported. Unzip the file to inspect the labelled layer_index.png contact sheet, individual transparent PNGs, and manifest. These are colour regions, not semantic object layers.';}catch(error){layerMsg.textContent=error.message;}finally{extractLayersButton.disabled=false;}});
 const applyTextEdits=document.getElementById('applyTextEdits'),textEditCanvas=document.getElementById('textEditCanvas'),textEditDownload=document.getElementById('textEditDownload');
