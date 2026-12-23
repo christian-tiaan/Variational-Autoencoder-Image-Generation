@@ -7,6 +7,11 @@ A single PyTorch model that combines the two ideas explored in the source projec
 
 The unified architecture uses one convolutional encoder, mean/log-variance latent heads, the reparameterization trick, and one convolutional decoder. It supports both MNIST digits and Fashion-MNIST clothing images (28×28 grayscale).
 
+
+
+### Multi-layer browser composition
+
+The browser layer composer accepts multiple transparent PNG layers over the selected original image. Select a layer in the stack to drag it on the preview or adjust its source-pixel X/Y coordinates. The stack supports visibility toggling, moving layers up/down (stack order), and deleting layers. **Preview layer placement** exports the visible stack as a full-resolution PNG in the browser; it does not resize the source image. This composition step is client-side and does not require the API's single-layer `/image/compose-layer` endpoint. Layer PNGs remain separate until export. The current layer editor is a manual compositor, not semantic object recognition or automatic template decomposition.
 ## Model
 
 ```text
@@ -519,3 +524,58 @@ python prepare_release.py --version 0.1.0 --allow-incomplete
 Successful packaging creates `release/unified-autoencoder-0.1.0.zip`, `RELEASE_MANIFEST.json` (SHA-256 and byte size for each included artifact), `RELEASE_CHECKLIST.md`, and `RELEASE_READINESS.json`. The archive includes evaluation evidence, model card, metadata, and final VAE checkpoints. It does not include training data.
 
 A passing file check is not scientific or legal approval. Manually review the model card, source revision, checkpoint-to-report correspondence, dependency versions, dataset/artifact redistribution permissions, license, and archive contents before publishing. This script does not train, evaluate, or publish a GitHub Release.
+
+
+## Arbitrary uploaded RGB images
+
+The Fashion-MNIST model above is a grayscale clothing-image research model; it is not suitable for editing arbitrary user images. A separate RGB experiment and source-preserving image editor are being developed on the `feature/rgb-image-to-image-variations` branch.
+
+The image editor adds:
+- `POST /image/analyze`: accepts PNG, JPEG, WEBP, or BMP uploads and returns original dimensions plus a dominant RGB colour palette.
+- `POST /image/edit?preset=natural|vivid|warm|cool|bright|crisp`: returns a full-colour PNG with the original dimensions and composition retained.
+- Browser upload, preview, palette extraction, preset selection, and edited-image download controls.
+
+The preset endpoint performs deterministic image adjustments, not generative AI editing. Additional source-image tools are available on this branch: `POST /image/extract-text` uses Tesseract OCR to return editable text regions and pixel bounding boxes; `POST /image/replace-text` inpaints selected text boxes with OpenCV and draws replacement text; and `POST /image/segment` creates an approximate transparent foreground cutout with GrabCut. The browser UI exposes OCR, text editing, foreground extraction, and downloads. It also supports dominant-colour replacement and manual rectangular region removal using OpenCV inpainting; the latter is user-directed cleanup, not automatic object detection. Text replacement estimates the background and redraws text, so it does not preserve the original font, kerning, shadows, or complex textures exactly. GrabCut is an approximate single-subject segmentation method, not semantic object recognition.
+
+The experimental RGB VAE is trained separately on CIFAR-10 at 32×32 RGB. It can demonstrate learned colour-image samples and latent variations, but its low resolution and training domain do not make it a general-purpose editor for every uploaded image. It must not be presented as such or replace the production Fashion-MNIST model until its quality and compatibility are independently validated.
+
+### First RGB training result (20 December 2026)
+
+The 30-epoch CPU training run completed successfully on CIFAR-10 using a 128-dimensional latent space. The best recorded validation objective was **0.0573035 at epoch 30**. The run exported the checkpoint, epoch metrics, generated samples, reconstructions, and a latent-variation preview as the GitHub Actions artifact [rgb-image-vae-full-color-results](https://github.com/christian-tiaan/Variational-Autoencoder-Image-Generation/actions/runs/50579303294).
+
+Visual inspection of the exported PNGs shows that generated samples and reconstructions remain soft and blurry at 32×32. This is a successful training execution, not evidence of production-quality image generation. The file `uploaded_image_variations_demo.png` currently uses a held-out CIFAR-10 validation example; it is **not** a test on a real user upload. Do not describe this model as a general arbitrary-image editor or claim that it can preserve and edit arbitrary user content.
+
+The RGB upload/editor endpoints are a separate computer-vision and deterministic image-editing feature, not a learned high-resolution generative editor. Automatic logo identification, editable layer/template decomposition, semantic object recognition, precise object replacement, and high-resolution generative editing remain unimplemented. Keep the experiment separate from the live Fashion-MNIST service until a suitable high-resolution model and end-to-end quality tests demonstrate the required results.
+
+## RGB upload editing API
+
+The experimental RGB image editor accepts PNG, JPEG, WEBP, and BMP uploads up to 5 MB and 20 megapixels. These source-preserving tools are separate from the Fashion-MNIST VAE and do not use the VAE to regenerate arbitrary uploaded content.
+
+- `POST /image/analyze` extracts dimensions and a dominant colour palette.
+- `POST /image/replace-color` replaces a palette colour globally. To limit replacement to a manually selected rectangle, send all four optional form fields: `x`, `y`, `width`, and `height`. Coordinates use the uploaded image's pixel space. Partial rectangle coordinates are rejected.
+- The browser editor exposes the rectangle-scoped option after a selection is made. Turn it off to apply the colour replacement globally.
+
+Colour matching is based on RGB distance and tolerance, not object identity. A selected rectangle may still contain multiple objects or background areas, so inspect the result. The operation preserves the original canvas dimensions and leaves pixels outside a supplied rectangle unchanged.
+
+
+### Exporting approximate editable colour layers
+
+- `POST /image/extract-layers` accepts an uploaded image and an optional `clusters` value from 2 through 16. It returns a ZIP archive.
+- The archive contains `layer_index.png`, a labelled contact sheet for visual inspection; individual `layer_XX.png` transparent RGBA crops; and `manifest.json`.
+- Each manifest entry records its pixel-space crop bounds, normalized canvas bounds, cluster ID, average colour, pixel area, and coverage ratio. Use the normalized bounds to place the transparent crop back onto a canvas with the original width and height.
+- The contact sheet is only an index; it is not a flattened reconstruction. The transparent PNGs are the actual extracted layers.
+- Extraction uses Lab colour clustering and connected components. It may split one object into multiple pieces or group unrelated objects with similar colours. It does not identify logos, text, people, or objects semantically.
+
+### User-guided foreground refinement
+
+- `POST /image/segment-selected` accepts the required rectangle fields `x`, `y`, `width`, and `height`, plus optional `foreground_points` and `background_points` form fields.
+- Each guide field is a JSON array of source-image pixel coordinates, for example `[[120, 90], [135, 102]]`. Foreground points mark pixels that must belong to the subject; background points mark pixels that must remain transparent.
+- Add a few points inside the subject and on clear background areas to refine GrabCut's estimate when the rectangle alone is insufficient. Each list is limited to 500 points and all coordinates must be inside the uploaded image.
+- The brush guides are hard foreground/background hints for classical GrabCut. They are not semantic labels, and complex edges, hair, transparency, or similar-coloured subject/background regions may still need manual cleanup.
+
+
+### Positioning extracted transparent layers in the browser
+
+The image editor includes a layer placement preview. Upload the original image, then choose one of the transparent `layer_XX.png` files from the layer-extraction ZIP. Drag the outlined layer over the preview to choose its position, or enter the original-canvas pixel coordinates in the X and Y fields. The preview is scaled to fit the browser, but the coordinates sent to `POST /image/compose-layer` are source-image pixels and the returned PNG retains the original image dimensions.
+
+The endpoint accepts the original image, a transparent RGBA PNG layer, and non-negative `x`/`y` placement coordinates. It rejects non-PNG layer uploads and placements that extend beyond the original canvas. This is a manual compositing tool: it does not automatically identify objects or reconstruct hidden image content. Use the layer's `x` and `y` values from `manifest.json` to restore its extracted position before making adjustments.

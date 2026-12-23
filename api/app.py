@@ -5,15 +5,16 @@ The service downloads and verifies the published Fashion-MNIST checkpoint, loads
 from __future__ import annotations
 
 import io
+import json
 import os
 import sys
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -398,3 +399,274 @@ async def denoise(file: UploadFile = File(...), output_size: int = 28):
     denoised_image.save(output, format="PNG")
     output.seek(0)
     return StreamingResponse(output, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+# Source-preserving RGB image tools for arbitrary uploaded images.
+try:
+    from .image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region, export_color_layers, composite_transparent_layer
+except ImportError:
+    from image_editing import PRESETS, apply_preset, encode_png, extract_image_metadata, extract_text_regions, extract_foreground, replace_text_regions, replace_image_color, remove_image_region, export_color_layers, composite_transparent_layer
+
+
+async def _read_rgb_upload(file: UploadFile) -> Image.Image:
+    expected_format = MIME_FORMATS.get(file.content_type or "")
+    if expected_format is None:
+        raise HTTPException(status_code=415, detail="Upload a PNG, JPEG, WEBP, or BMP image.")
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Image must be 5 MB or smaller.")
+    if not raw:
+        raise HTTPException(status_code=400, detail="The uploaded image is empty.")
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            if source.format != expected_format:
+                raise HTTPException(status_code=415, detail="The file content does not match its declared image type.")
+            # Apply camera orientation before validating dimensions and returning pixel coordinates.
+            oriented = ImageOps.exif_transpose(source)
+            width, height = oriented.size
+            if width < 1 or height < 1 or width * height > MAX_IMAGE_PIXELS:
+                raise HTTPException(status_code=413, detail="Image dimensions must not exceed 20 megapixels.")
+            oriented.load()
+            return oriented.convert("RGB")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.") from exc
+
+
+@app.post("/image/analyze")
+async def analyze_uploaded_image(file: UploadFile = File(...)):
+    """Inspect any uploaded image and return its dimensions and dominant RGB palette."""
+    image = await _read_rgb_upload(file)
+    return extract_image_metadata(image)
+
+
+@app.post("/image/segment")
+async def segment_uploaded_image(file: UploadFile = File(...)):
+    """Return an approximate transparent foreground cutout using GrabCut."""
+    image = await _read_rgb_upload(file)
+    try:
+        cutout = extract_foreground(image)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO()
+    cutout.save(output, format="PNG", optimize=True)
+    output.seek(0)
+    return StreamingResponse(output, media_type="image/png",
+                             headers={"Cache-Control": "no-store",
+                                      "X-Synvoraith-Segmentation": "grabcut-approximate"})
+
+
+@app.post("/image/extract-text")
+async def extract_uploaded_image_text(file: UploadFile = File(...)):
+    """Return word-level OCR boxes and grouped editable text-line boxes in source pixels."""
+    image = await _read_rgb_upload(file)
+    try:
+        return extract_text_regions(image)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/image/replace-text")
+async def replace_uploaded_image_text(
+    file: UploadFile = File(...),
+    edits: str = Form(...),
+):
+    """Inpaint OCR boxes and render user-supplied replacement text into a PNG."""
+    image = await _read_rgb_upload(file)
+    try:
+        payload = json.loads(edits)
+        edited = replace_text_regions(image, payload)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="edits must be valid JSON.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO(encode_png(edited))
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="image/png",
+        headers={"Cache-Control": "no-store", "X-Synvoraith-Text-Edit": "inpainted-overlay"},
+    )
+
+
+@app.post("/image/edit")
+async def edit_uploaded_image(file: UploadFile = File(...), preset: str = "natural"):
+    """Apply a source-preserving color/style adjustment to an arbitrary uploaded image."""
+    if preset not in PRESETS:
+        raise HTTPException(status_code=400, detail=f"preset must be one of: {', '.join(PRESETS)}")
+    image = await _read_rgb_upload(file)
+    edited = apply_preset(image, preset)
+    output = io.BytesIO(encode_png(edited))
+    output.seek(0)
+    return StreamingResponse(output, media_type="image/png",
+                             headers={"Cache-Control": "no-store",
+                                      "X-Synvoraith-Edit-Preset": preset})
+
+
+@app.post("/image/replace-color")
+async def replace_uploaded_image_color(
+    file: UploadFile = File(...),
+    source_hex: str = Form(...),
+    target_hex: str = Form(...),
+    tolerance: int = Form(24),
+    x: int | None = Form(None),
+    y: int | None = Form(None),
+    width: int | None = Form(None),
+    height: int | None = Form(None),
+):
+    """Replace a palette colour globally or within a manually selected rectangle."""
+    image = await _read_rgb_upload(file)
+    coordinates = (x, y, width, height)
+    if any(value is not None for value in coordinates) and any(value is None for value in coordinates):
+        raise HTTPException(status_code=400, detail="Provide x, y, width, and height together for region-limited replacement.")
+    region = tuple(coordinates) if all(value is not None for value in coordinates) else None
+    try:
+        edited, changed_pixels = replace_image_color(image, source_hex, target_hex, tolerance, region)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO(encode_png(edited))
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Synvoraith-Color-Edit": "palette-replacement",
+            "X-Synvoraith-Changed-Pixels": str(changed_pixels),
+        },
+    )
+
+
+
+@app.post("/image/remove-region")
+async def remove_uploaded_image_region(
+    file: UploadFile = File(...),
+    x: int = Form(...),
+    y: int = Form(...),
+    width: int = Form(...),
+    height: int = Form(...),
+    inpaint_radius: int = Form(5),
+):
+    """Inpaint a manually selected rectangle and return a full-resolution PNG."""
+    image = await _read_rgb_upload(file)
+    try:
+        edited, changed_pixels = remove_image_region(image, x, y, width, height, inpaint_radius)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO(encode_png(edited))
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Synvoraith-Region-Edit": "manual-inpaint",
+            "X-Synvoraith-Changed-Pixels": str(changed_pixels),
+        },
+    )
+
+
+
+@app.post("/image/extract-layers")
+async def extract_uploaded_image_layers(file: UploadFile = File(...), clusters: int = Form(8)):
+    """Export approximate connected colour regions as transparent PNG layers in a ZIP."""
+    image = await _read_rgb_upload(file)
+    try:
+        archive = export_color_layers(image, clusters=clusters)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO(archive)
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="application/zip",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": 'attachment; filename="image-layers.zip"',
+            "X-Synvoraith-Layer-Method": "lab-kmeans-connected-components",
+        },
+    )
+
+
+
+@app.post("/image/compose-layer")
+async def compose_uploaded_image_layer(
+    file: UploadFile = File(...),
+    layer_file: UploadFile = File(...),
+    x: int = Form(...),
+    y: int = Form(...),
+):
+    """Place a user-supplied transparent PNG layer on the original image canvas."""
+    image = await _read_rgb_upload(file)
+    if layer_file.content_type != "image/png":
+        raise HTTPException(status_code=415, detail="Upload the extracted layer as a transparent PNG.")
+    raw_layer = await layer_file.read(MAX_UPLOAD_BYTES + 1)
+    if not raw_layer or len(raw_layer) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Layer PNG must be non-empty and 5 MB or smaller.")
+    try:
+        with Image.open(io.BytesIO(raw_layer)) as source_layer:
+            if source_layer.format != "PNG":
+                raise HTTPException(status_code=415, detail="Layer file content must be a PNG.")
+            source_layer.load()
+            layer = source_layer.convert("RGBA")
+        composed = composite_transparent_layer(image, layer, x, y)
+    except HTTPException:
+        raise
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="The layer upload is not a valid PNG.") from exc
+    output = io.BytesIO(encode_png(composed))
+    output.seek(0)
+    return StreamingResponse(
+        output, media_type="image/png",
+        headers={"Cache-Control": "no-store", "X-Synvoraith-Layer-Composition": "rgba-alpha-composite"},
+    )
+
+
+@app.post("/image/segment-selected")
+async def segment_selected_image_subject(
+    file: UploadFile = File(...),
+    x: int = Form(...),
+    y: int = Form(...),
+    width: int = Form(...),
+    height: int = Form(...),
+    foreground_points: str | None = Form(None),
+    background_points: str | None = Form(None),
+):
+    """Use a rectangle and optional foreground/background brush points for a cutout."""
+    image = await _read_rgb_upload(file)
+    try:
+        foreground = json.loads(foreground_points) if foreground_points else []
+        background = json.loads(background_points) if background_points else []
+        if not isinstance(foreground, list) or not isinstance(background, list):
+            raise ValueError("Guide points must be JSON arrays of [x, y] pairs.")
+        cutout = extract_foreground(
+            image, rect=(x, y, width, height),
+            foreground_points=foreground, background_points=background,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    output = io.BytesIO(encode_png(cutout))
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Synvoraith-Segmentation": "grabcut-user-guided",
+        },
+    )
