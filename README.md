@@ -567,3 +567,10 @@ Colour matching is based on RGB distance and tolerance, not object identity. A s
 - Each guide field is a JSON array of source-image pixel coordinates, for example `[[120, 90], [135, 102]]`. Foreground points mark pixels that must belong to the subject; background points mark pixels that must remain transparent.
 - Add a few points inside the subject and on clear background areas to refine GrabCut's estimate when the rectangle alone is insufficient. Each list is limited to 500 points and all coordinates must be inside the uploaded image.
 - The brush guides are hard foreground/background hints for classical GrabCut. They are not semantic labels, and complex edges, hair, transparency, or similar-coloured subject/background regions may still need manual cleanup.
+
+
+### Positioning extracted transparent layers in the browser
+
+The image editor includes a layer placement preview. Upload the original image, then choose one of the transparent `layer_XX.png` files from the layer-extraction ZIP. Drag the outlined layer over the preview to choose its position, or enter the original-canvas pixel coordinates in the X and Y fields. The preview is scaled to fit the browser, but the coordinates sent to `POST /image/compose-layer` are source-image pixels and the returned PNG retains the original image dimensions.
+
+The endpoint accepts the original image, a transparent RGBA PNG layer, and non-negative `x`/`y` placement coordinates. It rejects non-PNG layer uploads and placements that extend beyond the original canvas. This is a manual compositing tool: it does not automatically identify objects or reconstruct hidden image content. Use the layer's `x` and `y` values from `manifest.json` to restore its extracted position before making adjustments.
